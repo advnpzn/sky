@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Dialog } from "bits-ui";
+  import { shortClock, epoch } from "../display.svelte";
   import Symbol from "./Symbol.svelte";
 
   let {
@@ -58,6 +59,7 @@
   const date = $derived(
     value ? display.format(new Date(value.slice(0, 10) + "T12:00")) : "",
   );
+  const time = $derived(timed && value ? shortClock(epoch(value)) : "");
   function apply(next: string) {
     value = next;
     open = false;
@@ -70,16 +72,14 @@
     class="date-control"
     aria-label={label +
       ", " +
-      (date
-        ? date + (timed ? " " + value.slice(11) : "")
-        : "Choose date and time")}
+      (date ? date + (timed ? " " + time : "") : "Choose date and time")}
   >
     <span>{label}</span>
     <span class="date-value">
       <Symbol name="calendar" size={18} />
       {#if date}
         {date}
-        {#if timed}<span class="date-clock">{value.slice(11)}</span>{/if}
+        {#if timed}<span class="date-clock">{time}</span>{/if}
       {:else}
         Choose date and time
       {/if}
@@ -95,8 +95,8 @@
       >
         <Dialog.Title class="sr-only">{label}</Dialog.Title>
         <Dialog.Description class="sr-only">
-          Choose a date{timed ? " and local time" : ""}. Use the arrow keys to
-          move between days.
+          Choose a date{timed ? " and time" : ""}. Use the arrow keys to move
+          between days.
         </Dialog.Description>
         {#await import("./DateEditor.svelte")}
           <p role="status">Loading calendar</p>

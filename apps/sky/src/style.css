@@ -705,6 +705,7 @@ details p {
 }
 .timeline b {
   font: 550 14px/20px var(--body);
+  font-variant-numeric: tabular-nums;
   text-align: center;
 }
 .timeline .link {

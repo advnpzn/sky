@@ -2,7 +2,8 @@
   import { untrack } from "svelte";
   import { Calendar, Dialog } from "bits-ui";
   import { parseDate, type DateValue } from "@internationalized/date";
-  import { day, local, now } from "../data";
+  import { now } from "../data";
+  import { day, local, epoch, display, zone } from "../display.svelte";
   import Symbol from "./Symbol.svelte";
   import Choice from "./Choice.svelte";
 
@@ -33,7 +34,11 @@
   const two = (i: number) => String(i).padStart(2, "0");
   const numbers = (length: number) =>
     Array.from({ length }, (_, i): [number, string] => [i, two(i)]);
-  const hours = numbers(24);
+  const hours = $derived(
+    display.hour12
+      ? numbers(12).map(([i]): [number, string] => [i, two(i || 12)])
+      : numbers(24),
+  );
   const minutes = numbers(60);
   const monthOptions = Array.from({ length: 12 }, (_, i): [number, string] => [
     i + 1,
@@ -70,7 +75,7 @@
     month.month !== date.month || month.year !== date.year,
   );
   const error = $derived.by(() => {
-    if (timed && local(Date.parse(next) / 1000) !== next)
+    if (timed && local(epoch(next)) !== next)
       return "This time does not exist in your time zone.";
     if (min && (timed ? next <= min : next < min)) return "Choose a later end.";
     if (max && (timed ? next >= max : next > max))
@@ -167,10 +172,33 @@
   <div class="date-tools">
     {#if timed}
       <div class="time-row">
-        <span>Local time</span>
-        <Choice label="Hour" compact options={hours} bind:value={hour} />
+        <span class="zone-label" title={zone()}>
+          {zone().split("/").at(-1)?.replaceAll("_", " ")}
+        </span>
+        <Choice
+          label="Hour"
+          compact
+          options={hours}
+          bind:value={
+            () => (display.hour12 ? hour % 12 : hour),
+            (h) => (hour = h + (display.hour12 && hour >= 12 ? 12 : 0))
+          }
+        />
         <span aria-hidden="true">:</span>
         <Choice label="Minute" compact options={minutes} bind:value={minute} />
+        {#if display.hour12}
+          <Choice
+            label="Period"
+            compact
+            options={[
+              [0, "AM"],
+              [12, "PM"],
+            ]}
+            bind:value={
+              () => (hour >= 12 ? 12 : 0), (v) => (hour = (hour % 12) + v)
+            }
+          />
+        {/if}
       </div>
     {/if}
     {#if browsing}<p class="date-hint" role="status">

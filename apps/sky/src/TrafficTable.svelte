@@ -2,7 +2,12 @@
   import Toggle from "./ui/Toggle.svelte";
 
   import type { Aircraft } from "./data";
-  let { rows, select }: { rows: Aircraft[]; select: (a: Aircraft) => void } =
+  import { altitude, speed, vertical, heading } from "./display.svelte";
+  let {
+    rows,
+    select,
+    metric,
+  }: { rows: Aircraft[]; metric: boolean; select: (a: Aircraft) => void } =
     $props();
   const keys = [
     "hex",
@@ -20,6 +25,14 @@
     "messages",
   ] as const;
   type Key = (typeof keys)[number];
+  function cell(row: Aircraft, k: Key) {
+    if (row[k] == null) return "-";
+    if (k === "alt") return altitude(row.alt, metric);
+    if (k === "gs") return speed(row.gs, metric);
+    if (k === "track") return heading(row.track!);
+    if (k === "rate") return vertical(row.rate!, metric);
+    return row[k];
+  }
   let columns = $state<Key[]>(
       JSON.parse(localStorage.getItem("sky.columns") || "null") ||
         keys.slice(0, 9),
@@ -71,7 +84,7 @@
     <tbody>
       {#each sorted.slice(page * 50, page * 50 + 50) as row}<tr>
           {#each columns as k}<td>
-              <button onclick={() => select(row)}>{row[k] ?? "-"}</button>
+              <button onclick={() => select(row)}>{cell(row, k)}</button>
             </td>{/each}
         </tr>{/each}
     </tbody>

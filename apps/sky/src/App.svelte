@@ -1,4 +1,15 @@
 <script lang="ts">
+  import TimeSettings from "./ui/TimeSettings.svelte";
+  import {
+    display,
+    altitude as alt,
+    speed,
+    clock,
+    local,
+    epoch,
+    dateLabel,
+  } from "./display.svelte";
+  import { sliding } from "./ui/slide";
   import Segmented from "./ui/Segmented.svelte";
   import githubMark from "./ui/github.svg";
   import Choice from "./ui/Choice.svelte";
@@ -29,16 +40,13 @@
     now,
     json,
     normalize,
-    alt,
-    clock,
-    speed,
     fmt,
     located,
     matches,
     fullTrack,
-    local,
     replayAt,
   } from "./data";
+  import { at, groupTracks, type Clock, type Replay } from "./motion";
   import { createSeek } from "./replay";
   import Playback from "./playback.worker?worker";
   import type SkyMap from "./Map.svelte";
@@ -122,7 +130,7 @@
   let shown = $state(60);
   let live = $state.raw<Aircraft[]>([]),
     lastUpdate = $state(0),
-    wall = $state(now()),
+    wall = $state(Date.now() / 1000),
     connected = $state(false),
     archive = $state("starting"),
     recent = $state.raw<Flight[]>([]),
@@ -141,21 +149,24 @@
     more = $state(false),
     loading = $state(false),
     failure = $state(false);
-  let start = $state(""),
-    end = $state(""),
+  let start = $state(0),
+    end = $state(0),
     session = $state<Flight>(),
     historyPoints = $state.raw<Point[]>([]),
     buffer = $state.raw<Aircraft[]>([]),
     seek = $state.raw<((ts: number) => Aircraft[]) | undefined>(),
-    cursor = $state(0),
+    playhead = $state(0),
+    cursor = $derived(Math.floor(playhead)),
+    readout = $state<number>(),
     playing = $state(false),
+    scrubbing = $state(false),
+    playbackClock = $state.raw<Clock>(),
+    seekVersion = $state(0),
     rate = $state(5),
     loadingTrack = $state(false),
     playError = $state(false);
-  let minTime = $derived(
-      session?.first || (start ? Date.parse(start) / 1000 : 0),
-    ),
-    maxTime = $derived(session?.last || (end ? Date.parse(end) / 1000 : wall));
+  let minTime = $derived(session?.first || start),
+    maxTime = $derived(session?.last || end || Math.floor(wall));
   let map = $state<ReturnType<typeof SkyMap>>(),
     trails = $state.raw<Record<string, Point[]>>({}),
     metadata = $state.raw<Record<string, Flight>>({});
@@ -197,13 +208,26 @@
         ),
   );
   let selected = $derived(current.find((a) => a.hex === selection.at(-1)));
+  let gaps = $state<{ start: number; end: number }[]>([]);
+  const replayTracks = $derived(
+    session ? new Map([[session.hex, historyPoints]]) : groupTracks(buffer),
+  );
+  const playback = $derived<Replay | undefined>(
+    tab === 1 && cursor
+      ? {
+          tracks: replayTracks,
+          cursor: playhead,
+          until: maxTime,
+          clock: playbackClock,
+          gaps: session ? [] : gaps,
+        }
+      : undefined,
+  );
   let paths = $derived.by(() => {
     if (tab === 1) {
-      if (session) return [historyPoints.filter((p) => p.ts <= cursor)];
-      const groups: Record<string, Point[]> = {};
-      for (const p of buffer)
-        if (p.ts <= cursor) (groups[p.hex] ??= []).push(p);
-      return Object.values(groups);
+      return [...replayTracks.values()].map((track) =>
+        track.filter((p) => p.ts <= cursor),
+      );
     }
     return visible
       .filter((a) => allTracks || selection.includes(a.hex))
@@ -237,8 +261,8 @@
     sessionRequest?.abort();
     session = undefined;
     requested = -1;
-    cursor = 0;
-    playing = false;
+    playhead = 0;
+    playing = scrubbing = false;
     buffer = [];
     seek = undefined;
     historyPoints = [];
@@ -322,7 +346,7 @@
   async function openFlight(f: Flight, at?: number, push = true) {
     navigate(1, push);
     session = f;
-    cursor = at ? Math.min(Math.max(at, f.first), f.last) : f.last;
+    playhead = at ? Math.min(Math.max(at, f.first), f.last) : f.last;
     history.replaceState(null, "", "?session=" + f.id + "&at=" + cursor);
     loadingTrack = true;
     sheet = "peek";
@@ -344,14 +368,13 @@
     }
   }
   function playRange(at?: number) {
-    if (!start)
-      start = local((at || (end ? Date.parse(end) / 1000 : now())) - 3600);
-    if (!end) end = local((at || now()) + 60);
+    if (!start) start = (at || end || now()) - 3600;
+    if (!end) end = (at || now()) + 60;
     if (!(maxTime > minTime)) {
       notify("Choose an end after the start");
       return;
     }
-    cursor = at || minTime;
+    seekTo(at || minTime);
     sheet = "peek";
     playing = !at;
   }
@@ -363,11 +386,13 @@
             () => ({ ts: undefined }),
           )
         ).ts;
-    if (t && t <= maxTime) cursor = t;
+    if (t && t <= maxTime) seekTo(t);
     else notify("No later observations in range");
   }
   function play() {
-    if (cursor >= maxTime) cursor = minTime;
+    if (playing && playbackClock)
+      playhead = Math.min(maxTime, at(playbackClock, performance.now()));
+    else if (cursor >= maxTime) playhead = minTime;
     playing = !playing;
   }
   function route() {
@@ -381,7 +406,7 @@
     else if (p.has("aircraft")) openProfile(p.get("aircraft")!, false);
     else if (at) {
       navigate(1, false);
-      start = end = "";
+      start = end = 0;
       playRange(at);
     } else if (p.has("view"))
       navigate(
@@ -448,7 +473,6 @@
       if (chunk !== requested) requestChunk(chunk);
     });
   });
-  let gaps = $state<{ start: number; end: number }[]>([]);
   let worker: Worker,
     requested = -1;
   function requestChunk(chunk: number) {
@@ -465,16 +489,48 @@
     playError = false;
     worker.postMessage({ key: chunk, start: chunk - 60, end: chunk + 660 });
   }
+  function seekTo(time: number) {
+    playhead = time;
+    seekVersion++;
+  }
   $effect(() => {
-    if (!playing || loadingTrack || playError) return;
+    void seekVersion;
+    if (!playing || scrubbing || loadingTrack || playError) {
+      playbackClock = undefined;
+      return;
+    }
+    const clock = {
+      time: untrack(() => playhead),
+      start: performance.now(),
+      rate,
+    };
+    playbackClock = clock;
+    // The map samples this clock directly. Bound list and trail work to
+    // four updates per second even at the fastest playback rate.
     const timer = setInterval(() => {
-      cursor = Math.min(maxTime, cursor + rate);
+      playhead = Math.min(maxTime, at(clock, performance.now()));
       if (cursor >= maxTime) playing = false;
-    }, 1000);
+    }, 250);
     return () => clearInterval(timer);
+  });
+  // Keep fractional clock text independent of map, list and archive updates.
+  $effect(() => {
+    const timer = playbackClock;
+    if (!timer || display.timeDigits < 1) {
+      readout = undefined;
+      return;
+    }
+    const update = () => {
+      readout = Math.min(maxTime, at(timer, performance.now()));
+    };
+    update();
+    const id = setInterval(update, 50);
+    return () => clearInterval(id);
   });
   $effect(() => {
     for (const [key, value] of Object.entries({
+      ...display,
+      hour12: display.hour12 ? "yes" : "no",
       theme,
       base,
       units: metric ? "m" : "ft",
@@ -484,7 +540,7 @@
       reduceGlass: reduceGlass ? "yes" : "no",
       haptics: feedback.enabled ? "yes" : "no",
     }))
-      localStorage.setItem("sky." + key, value);
+      localStorage.setItem("sky." + key, String(value));
   });
   $effect(() => {
     const root = document.documentElement;
@@ -638,7 +694,7 @@
       if (!document.hidden) refreshArchive();
     }, 15000);
     const tick = setInterval(() => {
-      wall = now();
+      wall = Date.now() / 1000;
     }, 1000);
     route();
     return () => {
@@ -774,7 +830,12 @@
   <button class="brand" onclick={() => navigate(0)}>
     <img alt="" src="./sky-flight.svg?v=blue" /><b>{config.name}</b>
   </button>
-  <nav class="surface" aria-label="Main navigation" style:--tab={tab}>
+  <nav
+    {...sliding}
+    class="surface"
+    aria-label="Main navigation"
+    style:--tab={tab}
+  >
     {#each tabs as item, i}
       <button
         class={{ active: tab === i }}
@@ -828,6 +889,7 @@
       <mod.default
         bind:this={map}
         planes={visible}
+        {playback}
         {paths}
         {selection}
         {select}
@@ -1177,16 +1239,20 @@
               <DateControl
                 label="From"
                 timed
-                bind:value={start}
-                max={end}
-                initial={() =>
-                  local((end ? Date.parse(end) / 1000 : now()) - 3600)}
+                bind:value={
+                  () => (start ? local(start) : ""),
+                  (v) => (start = v ? epoch(v) : 0)
+                }
+                max={end ? local(end) : undefined}
+                initial={() => local((end || now()) - 3600)}
               />
               <DateControl
                 label="Until"
                 timed
-                bind:value={end}
-                min={start}
+                bind:value={
+                  () => (end ? local(end) : ""), (v) => (end = v ? epoch(v) : 0)
+                }
+                min={start ? local(start) : undefined}
                 initial={() => local(now())}
               />
             </div>
@@ -1248,7 +1314,7 @@
   >
     {#if cursor}
       <Symbol name={playing ? "play_arrow" : "history"} size={20} />
-      Playback {clock(cursor)}
+      Playback {clock(readout ?? playhead)}
     {:else if selected}
       <Symbol name="flight" size={20} />{selected.flight ||
         selected.reg ||
@@ -1282,14 +1348,15 @@
     >
       <div class="flex justify-between items-center gap-2">
         <span class="badge recorded">Playback</span>
-        <b>{clock(cursor, true)}</b>
+        <b>{clock(readout ?? playhead, true)}</b>
         <button class="link" onclick={() => navigate(0)}> Return live </button>
       </div>
       <Slider
         label="Replay time"
+        onDrag={(active) => (scrubbing = active)}
         min={minTime}
         max={maxTime}
-        bind:value={cursor}
+        bind:value={() => cursor, seekTo}
       />
       <div class="playback-actions">
         <button
@@ -1307,7 +1374,17 @@
         <Choice
           compact
           label="Replay speed"
-          bind:value={rate}
+          bind:value={
+            () => rate,
+            (v) => {
+              if (playbackClock)
+                playhead = Math.min(
+                  maxTime,
+                  at(playbackClock, performance.now()),
+                );
+              rate = v;
+            }
+          }
           options={[
             [1, "1x"],
             [5, "5x"],
@@ -1365,11 +1442,7 @@
     title={f.flight || f.hex.toUpperCase()}
     subtitle={[f.reg || f.hex.toUpperCase(), f.type].filter(Boolean).join(" ")}
     primary={clock(f.last)}
-    secondary={new Date(f.last * 1000).toLocaleDateString("en-GB", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    })}
+    secondary={dateLabel(f.last)}
   />
 {/snippet}
 <Dialog.Root bind:open={settings}>
@@ -1399,16 +1472,9 @@
           />
           <Toggle label="Reduce transparency" bind:checked={reduceGlass} />
         </div>
+        <TimeSettings bind:metric {wall} />
         <h3>Map</h3>
         <div class="settings-group">
-          <Choice
-            label="Units"
-            bind:value={metric}
-            options={[
-              [false, "Feet and knots"],
-              [true, "Metric"],
-            ]}
-          />
           <div class="size-control">
             Aircraft size<Slider
               label="Aircraft size"
@@ -1506,6 +1572,7 @@
       <Dialog.Description>Choose a row to inspect a flight.</Dialog.Description>
       {#await import("./TrafficTable.svelte") then module}<module.default
           rows={visible}
+          {metric}
           {select}
         />{/await}
     </Dialog.Content>

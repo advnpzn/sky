@@ -34,3 +34,25 @@ export function tapFeedback(event: MouseEvent) {
     return;
   pulse(event);
 }
+
+// One tick per change, even when a fast scrub skips several values.
+// End stops have a double pulse so they feel different from a tap.
+const patterns = { option: 8, step: 4, stop: [8, 24, 10] };
+let lastTick = -Infinity;
+export function dragFeedback(event: PointerEvent, kind: keyof typeof patterns) {
+  if (
+    !vibration ||
+    !feedback.enabled ||
+    !event.isTrusted ||
+    event.pointerType !== "touch"
+  )
+    return;
+  const time = performance.now();
+  if (kind !== "stop" && time - lastTick < 34) return;
+  lastTick = time;
+  try {
+    navigator.vibrate(patterns[kind]);
+  } catch {
+    // The device or browser may block vibration.
+  }
+}

@@ -32,13 +32,19 @@ Settings opens below the gear and the calendar opens beside its field on desktop
 
 The compass follows the map bearing. Tap it to return to north. Sky respects reduced motion. Map credits are in **Settings > About Sky**, with linked OpenMapTiles and OpenStreetMap credits in the map corner.
 
+Press and slide across tabs or grouped buttons to preview a choice. Release to select it or move outside to cancel. On touch screens, hold a dropdown briefly to slide to an option. Sliders follow the pointer continuously and settle on the closest step. Supported devices use separate vibration patterns for options, slider steps and endpoints.
+
 Touch browsers with vibration support have a **Haptic feedback** preference. On iPhones with WebKit switch support, **Switch haptics** uses native switches so the browser can provide feedback on direct taps. The hardware and the device's system settings determine whether feedback is felt.
 
 Choose System, Light or Dark in **Settings > Appearance**. Sky uses a single blue accent for navigation, switches, playback and selected aircraft. Aircraft altitude, warning and map colors retain their operational meaning.
 
 Sky follows [Apple Design Resources](https://developer.apple.com/design/resources/) for its visual hierarchy and interactions. The web theme in `apps/sky/src/ui/theme.css` uses the system font on Apple platforms. Inter is bundled for other devices, with its license in `apps/sky/public/Inter-OFL.txt`. Other scripts fall back to the device fonts. Sky draws its own line symbols in `src/ui/Symbol.svelte`.
 
-The Svelte controls in `src/ui` use Bits UI for menus, calendars and dialogs, with native checkbox and range inputs. History uses local dates and 24-hour times. Statistics includes both selected days. Choose **Done** to apply a date or **Cancel** to discard edits. Use the arrow keys to navigate, Enter to select and Escape to close. Altitude colors stay consistent across themes.
+Use **Settings > Time and units** to select 12-hour or 24-hour time, device time, UTC or a searchable time zone, and aviation or metric units. **Settings > Precision** sets altitude, speed (including vertical speed) and track angle independently to whole numbers or one or two decimals. Clock precision ranges from minutes to milliseconds. These choices are saved on this browser. Rounding happens after unit conversion. Showing fractional seconds does not increase the precision of archived observations.
+
+Live symbols move between received positions over at most 2.5 seconds. Replay follows the recorded timestamps. Neither mode predicts future positions. Movement skips implausible jumps, session boundaries and intervals longer than 30 seconds. Reduced motion turns off animation between updates.
+
+The Svelte controls in `src/ui` use Bits UI for menus, calendars and dialogs, with native checkbox and range inputs. History uses the selected time zone and clock format, with minute resolution in the picker. Statistics includes both selected days in the chosen time zone. The daily traffic grid is labeled in UTC. Choose **Done** to apply a date or **Cancel** to discard edits. Use the arrow keys to navigate, Enter to select and Escape to close. Altitude colors stay consistent across themes.
 
 ## Playback performance
 

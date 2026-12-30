@@ -99,41 +99,77 @@
 .toggle input:not([switch]):checked::before {
   transform: translateX(17px);
 }
+/* Native range input with a continuous visual thumb. */
 .slider {
   display: block;
-  appearance: none;
+  position: relative;
   width: 100%;
   min-width: 0;
   height: 44px;
-  margin: 0;
-  border-radius: 10px;
-  background: linear-gradient(
-      to right,
-      var(--accent) var(--progress),
-      var(--line) var(--progress)
-    )
-    center / 100% 6px no-repeat;
-  --knob-shadow: inset 0 0 0 1px #0001, 0 1px 5px #0003;
+  --thumb: 32px;
+  --position: calc((100% - var(--thumb)) * var(--progress));
 }
-.slider::-webkit-slider-thumb {
+.slider input {
   appearance: none;
-  height: 22px;
-  width: 32px;
-  border-radius: 20px;
-  background: white;
-  box-shadow: var(--knob-shadow);
+  display: block;
+  width: 100%;
+  margin: 0;
+  height: 100%;
+  background: none;
+  touch-action: pan-y;
+  border-radius: 12px;
 }
-.slider::-moz-range-thumb {
+.slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
   height: 22px;
-  width: 32px;
-  border: none;
-  border-radius: 20px;
-  background: white;
-  box-shadow: var(--knob-shadow);
+  background: transparent;
 }
-.slider:disabled {
+.slider input::-moz-range-thumb {
+  width: var(--thumb);
+  height: 22px;
+  background: transparent;
+  border: 0;
+}
+.slider input::-moz-range-track {
+  background: none;
+}
+.slider::before,
+.slider::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border-radius: 22px;
+  transition:
+    left 140ms var(--ease),
+    scale 130ms var(--ease);
+}
+.slider::before {
+  top: 19px;
+  width: 100%;
+  height: 6px;
+  background: linear-gradient(
+    to right,
+    var(--accent) calc(var(--position) + 16px),
+    var(--line) calc(var(--position) + 16px)
+  );
+}
+.slider::after {
+  top: 11px;
+  left: var(--position);
+  width: var(--thumb);
+  height: 22px;
+  background: white;
+  box-shadow:
+    inset 0 0 0 1px #0001,
+    0 1px 5px #0003;
+}
+.slider[data-dragging]::after {
+  scale: 1.1;
+  transition-property: scale;
+}
+.slider:has(input:disabled) {
   opacity: 0.5;
-  cursor: default;
 }
 .filters > div {
   display: grid;
@@ -304,10 +340,12 @@ progress {
 }
 @media (forced-colors: active) {
   .toggle input:not([switch]),
-  .slider {
+  .slider input {
     appearance: auto;
   }
-  .toggle input:not([switch])::before {
+  .toggle input:not([switch])::before,
+  .slider::before,
+  .slider::after {
     display: none;
   }
   button[aria-pressed="true"],
@@ -334,4 +372,27 @@ progress {
   .repository img {
     background: #fff;
   }
+}
+
+nav.surface,
+.selector {
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-y;
+}
+.selector.wrap {
+  touch-action: none;
+}
+nav.surface[data-sliding]::before,
+.selector[data-sliding]::before {
+  transform: translate(var(--slide-x), var(--slide-y)) scale(1.035);
+  transition-duration: 55ms;
+  transition-timing-function: linear;
+}
+:is(nav.surface, .selector)[data-sliding] button {
+  color: var(--ink);
+  scale: 1;
+}
+:is(nav.surface, .selector)[data-sliding] button[data-preview] {
+  color: var(--button-ink);
 }

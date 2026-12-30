@@ -2,7 +2,17 @@
   import DateControl from "./ui/DateControl.svelte";
   import Segmented from "./ui/Segmented.svelte";
 
-  import { api, now, fmt, alt, speed, clock, day } from "./data";
+  import { api, now, fmt } from "./data";
+  import {
+    altitude as alt,
+    speed,
+    clock,
+    day,
+    epoch,
+    zone,
+    display,
+  } from "./display.svelte";
+  import { parseDate } from "@internationalized/date";
   import Symbol from "./ui/Symbol.svelte";
   let { metric }: { metric: boolean } = $props();
   type Row = { ts: number; peak: number; rate: number };
@@ -33,8 +43,10 @@
     const ctl = new AbortController();
     const first = days
       ? Math.max(0, now() - days * 86400)
-      : Date.parse(from + "T00:00") / 1000;
-    const last = days ? now() + 1 : Date.parse(until + "T23:59:59") / 1000 + 1;
+      : epoch(from + "T00:00");
+    const last = days
+      ? now() + 1
+      : epoch(parseDate(until).add({ days: 1 }).toString() + "T00:00");
     if (!(first < last)) {
       error = true;
       return;
@@ -77,12 +89,16 @@
   });
   const maximum = $derived(Math.max(0, ...traffic.map((t) => t.peak)));
   const peak = $derived(Math.max(1, maximum));
-  const stamp = new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const stamp = $derived(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: zone(),
+      hourCycle: display.hour12 ? "h12" : "h23",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+  );
   const dayStamp = new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "short",

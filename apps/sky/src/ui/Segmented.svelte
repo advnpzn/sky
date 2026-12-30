@@ -1,5 +1,6 @@
 <script lang="ts" generics="T extends number | string | boolean">
   import type { ComponentProps } from "svelte";
+  import { sliding } from "./slide";
   import Symbol from "./Symbol.svelte";
   let {
     label,
@@ -14,6 +15,7 @@
 </script>
 
 <div
+  {...sliding}
   class={["selector", { wrap: options.length === 6 }]}
   role="group"
   aria-label={label}

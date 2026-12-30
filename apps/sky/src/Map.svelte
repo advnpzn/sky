@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { MediaQuery } from "svelte/reactivity";
+  import { LiveMotion, sample, at, positionAt, type Replay } from "./motion";
   import { Popover } from "bits-ui";
   import Toggle from "./ui/Toggle.svelte";
   import { pulse } from "./ui/haptics.svelte";
@@ -18,6 +20,7 @@
   import Symbol from "./ui/Symbol.svelte";
   let {
     planes,
+    playback,
     paths,
     selection,
     select,
@@ -36,6 +39,7 @@
     overview,
   }: {
     planes: Aircraft[];
+    playback?: Replay;
     paths: Point[][];
     selection: string[];
     select: (a: Aircraft) => void;
@@ -304,37 +308,107 @@
     map.setLayoutProperty("labels", "visibility", labels ? "visible" : "none");
     map.setLayoutProperty("planes", "icon-size", 0.88 * scale);
   });
+  const reducedMotion = new MediaQuery("(prefers-reduced-motion: reduce)");
+  const motion = new LiveMotion();
   $effect(() => {
     if (!ready) return;
-    const next = new Map<string, string>();
-    const add = planes.filter(located).flatMap((p) => {
-      const properties = {
-        // Rendered tile IDs can be coerced to integers. Keep the exact address for taps.
+    const frames = playback;
+    const smooth = !reducedMotion.current && !loadingStyle;
+    if (frames || !smooth) motion.clear();
+    const liveLegs =
+      !frames && smooth ? motion.update(planes, performance.now()) : undefined;
+    const targets = planes.filter(located).map((p) => ({
+      p,
+      leg: liveLegs?.get(p.hex),
+      track: frames?.tracks.get(p.hex),
+      properties: {
+        // Keep the original hex string when MapLibre coerces numeric feature IDs.
         hex: p.hex,
-        angle: p.track || 0,
         active: selection.includes(p.hex),
         name: p.flight || p.hex.toUpperCase(),
         icon: color(p.alt) + /^(B7[478]|A3[3458])/.test(p.type || ""),
+      },
+    }));
+    const followed = follow ? selection.at(-1) : undefined;
+    const pad = followed ? padding() : undefined;
+    let centerOnFollow = !!followed;
+    let stopped = false,
+      request = 0,
+      last = -Infinity;
+    const draw = (time: number) => {
+      if (stopped) return;
+      if (time - last < 1000 / 30 - 1) {
+        request = requestAnimationFrame(draw);
+        return;
+      }
+      last = time;
+      const playTime =
+        frames?.clock && smooth
+          ? Math.min(frames.until, at(frames.clock, time))
+          : frames?.cursor;
+      let moving = false;
+      const next = new Map<string, string>();
+      const add = targets.flatMap(({ p, track, leg, properties }) => {
+        const pose =
+          track && playTime != null
+            ? positionAt(track, playTime, frames?.gaps)
+            : leg
+              ? sample(leg, time)
+              : p;
+        if (!pose || !located(pose)) return [];
+        if (leg && time < leg.start + leg.duration) moving = true;
+        if (
+          smooth &&
+          frames?.clock &&
+          track &&
+          playTime != null &&
+          playTime < Math.min(frames.until, track.at(-1)!.ts)
+        )
+          moving = true;
+        const coords: [number, number] = [pose.lon, pose.lat];
+        const props = { ...properties, angle: pose.track ?? 0 };
+        const stamp = JSON.stringify([coords, props]);
+        next.set(p.hex, stamp);
+        const changed = previous.get(p.hex) !== stamp;
+        if (pad && p.hex === followed && (changed || centerOnFollow)) {
+          centerOnFollow = false;
+          map.easeTo({
+            center: coords,
+            duration: 0,
+            offset: [(pad.left - pad.right) / 2, (pad.top - pad.bottom) / 2],
+          });
+        }
+        if (!changed) return [];
+        return [
+          {
+            type: "Feature" as const,
+            id: p.hex,
+            properties: props,
+            geometry: { type: "Point" as const, coordinates: coords },
+          },
+        ];
+      });
+      const remove = [...previous.keys()].filter(
+        (id) => next.get(id) !== previous.get(id),
+      );
+      previous = next;
+      const again = () => {
+        if (!stopped && moving) request = requestAnimationFrame(draw);
       };
-      const coords = [p.lon, p.lat],
-        stamp = JSON.stringify([coords, properties]);
-      next.set(p.hex, stamp);
-      if (previous.get(p.hex) === stamp) return [];
-      return [
-        {
-          type: "Feature" as const,
-          id: p.hex,
-          properties,
-          geometry: { type: "Point" as const, coordinates: coords },
-        },
-      ];
-    });
-    const remove = [...previous.keys()].filter(
-      (id) => !next.has(id) || next.get(id) !== previous.get(id),
-    );
-    if (add.length || remove.length)
-      source("traffic").updateData({ add, remove });
-    previous = next;
+      // Hold at most one frame in the map worker. Slow devices skip frames.
+      if (add.length || remove.length)
+        source("traffic")
+          .updateData({ add, remove })
+          .then(again, () => {
+            if (!stopped) previous.clear();
+          });
+      else again();
+    };
+    draw(performance.now());
+    return () => {
+      stopped = true;
+      cancelAnimationFrame(request);
+    };
   });
   $effect(() => {
     if (!ready) return;
@@ -440,15 +514,6 @@
     if (!started) return;
     const pts = planes.some(located) ? planes : overview;
     if (!fitted && pts.some(located)) untrack(() => fit(pts));
-    const p = planes.find((a) => a.hex === selection.at(-1));
-    if (follow && p && located(p)) {
-      const pad = padding();
-      map.easeTo({
-        center: [p.lon, p.lat],
-        duration: 450,
-        offset: [(pad.left - pad.right) / 2, (pad.top - pad.bottom) / 2],
-      });
-    }
   });
   $effect(() => {
     if (!ready || !covered) return;

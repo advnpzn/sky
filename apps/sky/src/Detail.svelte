@@ -1,18 +1,17 @@
 <script lang="ts">
+  import {
+    altitude as alt,
+    speed,
+    vertical,
+    heading,
+    clock,
+  } from "./display.svelte";
   import Choice from "./ui/Choice.svelte";
   import Slider from "./ui/Slider.svelte";
 
   import AircraftImage from "./AircraftImage.svelte";
   import { country } from "./country";
-  import {
-    alt,
-    speed,
-    fmt,
-    clock,
-    type Point,
-    type Aircraft,
-    json,
-  } from "./data";
+  import { type Point, type Aircraft, json } from "./data";
   import Symbol from "./ui/Symbol.svelte";
   let {
     a,
@@ -122,7 +121,7 @@
     {a.reg || a.hex.toUpperCase()} / {a.model || a.type || "Aircraft profile"}
   </button>
   <div class="metrics">
-    {#each [["Altitude", alt(a.alt, metric)], ["Ground speed", speed(a.gs, metric)], ["Vertical rate", a.rate == null ? "Unknown" : metric ? (a.rate * 0.00508).toFixed(1) + " m/s" : fmt(a.rate) + " ft/min"], ["Track", a.track == null ? "Unknown" : fmt(a.track) + " deg"]] as pair}
+    {#each [["Altitude", alt(a.alt, metric)], ["Ground speed", speed(a.gs, metric)], ["Vertical rate", a.rate == null ? "Unknown" : vertical(a.rate, metric)], ["Track", a.track == null ? "Unknown" : heading(a.track)]] as pair}
       <div><small>{pair[0]}</small><strong>{pair[1]}</strong></div>{/each}
   </div>
   <div class="detail-actions">

@@ -1,6 +1,7 @@
 import { country } from "./country";
 import { expect, it } from "vitest";
-import { normalize, replayAt, located, alt, matches } from "./data";
+import { normalize, replayAt, located, matches } from "./data";
+import { altitude as alt } from "./display.svelte";
 it("preserves missing positions, zero coordinates and ground state", () => {
   const [a, b] = normalize({
     now: 8,

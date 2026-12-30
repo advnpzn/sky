@@ -68,33 +68,6 @@ export function located(p: Point): p is Point & Located {
 export const now = () => Math.floor(Date.now() / 1000);
 export const fmt = (v?: number | null) =>
   v == null ? "N/A" : Math.round(v).toLocaleString("en-US");
-export const alt = (a: Point["alt"], metric = false) =>
-  a === "ground"
-    ? "Ground"
-    : a == null
-      ? "Unknown"
-      : fmt(metric ? a * 0.3048 : a) + (metric ? " m" : " ft");
-export const speed = (v?: number, metric = false) =>
-  v == null
-    ? "Unknown"
-    : fmt(metric ? v * 1.852 : v) + (metric ? " km/h" : " kt");
-export function clock(ts: number, date = false) {
-  return new Date(ts * 1000).toLocaleString("en-GB", {
-    ...(date ? { day: "numeric", month: "short", year: "numeric" } : {}),
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-}
-export function day(ts: number) {
-  let d = new Date(ts * 1000);
-  return new Date((ts - d.getTimezoneOffset() * 60) * 1000)
-    .toISOString()
-    .slice(0, 10);
-}
-export function local(ts: number) {
-  return day(ts) + "T" + clock(ts).slice(0, 5);
-}
 export function matches(a: Aircraft, q: string) {
   const s = q.trim().toLowerCase();
   return (
