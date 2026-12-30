@@ -17,13 +17,13 @@
   border-radius: inherit;
   transform: translateX(calc(100% * var(--index)));
   transition: transform var(--motion);
-  background: var(--glaze), var(--surface);
+  background: var(--surface);
   box-shadow:
     var(--rim),
     0 1px 5px #0002;
 }
 .dark .selector::before {
-  background: var(--glaze), #626269;
+  background: #626269;
 }
 .selector button,
 .selector button[aria-pressed] {
@@ -234,7 +234,7 @@ progress {
   padding: 0;
   width: 44px;
   min-height: 44px;
-  background: var(--glaze), var(--fill);
+  background: var(--fill);
   box-shadow: var(--rim);
   color: var(--ink);
 }

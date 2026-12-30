@@ -1,6 +1,6 @@
 import { mount } from "svelte";
 import "./style.css";
-import "./ui/glass.css";
+import "./ui/surfaces.css";
 import "./ui/controls.css";
 import "./ui/pickers.css";
 import App from "./App.svelte";

@@ -185,6 +185,23 @@ try {
       ))
         if (node.scrollWidth > node.clientWidth + 1)
           problems.push(node.className + " overflow");
+      const guide = document.querySelector(".map-guide");
+      if (guide && getComputedStyle(guide).visibility === "visible") {
+        const key = guide.getBoundingClientRect();
+        for (const node of document.querySelectorAll(
+          ".map-credit, .stack, .timeline, .show-sheet, .panel",
+        )) {
+          if (getComputedStyle(node).visibility !== "visible") continue;
+          const r = node.getBoundingClientRect();
+          if (
+            key.left < r.right - 1 &&
+            key.right > r.left + 1 &&
+            key.bottom > r.top + 1 &&
+            key.top < r.bottom - 1
+          )
+            problems.push(["map key overlaps", node.className, key, r]);
+        }
+      }
       const clock = document.querySelector(".timeline b span:last-child");
       if (clock && clock.getClientRects().length > 1)
         problems.push("Clock split across lines");
@@ -287,7 +304,13 @@ try {
     timeout: 30000,
   });
   await checkClosed();
-  await expect(page.locator("#app")).toHaveAttribute("data-lenses", "");
+  const ruler = page.locator(".distance-scale .maplibregl-ctrl-scale");
+  await expect(ruler).toHaveText(/NM$/);
+  await expect(page.locator(".altitude-key .bands > span")).toHaveCount(5);
+  await expect(page.locator(".stack").first()).toHaveCSS(
+    "backdrop-filter",
+    /blur/,
+  );
   const brand = page.locator("header .brand");
   await expect(brand).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(brand).toHaveCSS("background-image", "none");
@@ -307,6 +330,35 @@ try {
   await tap("Reset bearing");
   await expect(bearing).toHaveAttribute("transform", "rotate(0 12 12)");
   expect(await page.evaluate(() => window.pulses)).toEqual([10]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const initialDistance = parseFloat(await ruler.textContent());
+  await tap("Zoom in");
+  await expect
+    .poll(async () => parseFloat(await ruler.textContent()))
+    .toBeLessThan(initialDistance);
+  await tap("Zoom out");
+  await expect
+    .poll(async () => parseFloat(await ruler.textContent()))
+    .toBe(initialDistance);
+  // The full-size map has room for both keys. Short replay layouts
+  // prioritize the ruler when the credits need the rest of the row.
+  await tap("Settings");
+  const units = page.getByRole("combobox", { name: "Units" });
+  await units.tap();
+  await page.getByRole("option", { name: "Metric" }).tap();
+  await expect(ruler).toHaveText(/(km|m)$/);
+  await expect(page.locator(".altitude-key")).toContainText("Altitude (m)");
+  for (const label of ["Altitude key", "Distance scale"]) {
+    const control = page.getByRole("switch", { name: label });
+    const item =
+      label === "Altitude key" ? page.locator(".altitude-key") : ruler;
+    await control.tap();
+    await expect(item).toBeHidden();
+    await control.tap();
+    await expect(item).toBeVisible();
+  }
+  await tap("Close settings");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await tap("History");
   const image = page.locator(".row .tile-image img").first();
   await expect(image).toBeVisible();
@@ -319,15 +371,19 @@ try {
   await expect(page.locator(".photo img")).toBeVisible();
   expect(requests).toEqual(["/api/v1/aircraft/800001/photo"]);
   await tap("Settings");
-  const glass = page.getByRole("switch", { name: "Reduce transparency" });
-  await glass.tap();
-  await expect(page.locator("#app")).not.toHaveAttribute("data-lenses", "", {
-    timeout: 12000,
+  const transparency = page.getByRole("switch", {
+    name: "Reduce transparency",
   });
-  await glass.tap();
-  await expect(page.locator("#app")).toHaveAttribute("data-lenses", "", {
-    timeout: 12000,
-  });
+  await transparency.tap();
+  await expect(page.locator(".stack").first()).toHaveCSS(
+    "backdrop-filter",
+    "none",
+  );
+  await transparency.tap();
+  await expect(page.locator(".stack").first()).toHaveCSS(
+    "backdrop-filter",
+    /blur/,
+  );
   await page.getByRole("switch", { name: "Haptic feedback" }).tap();
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem("sky.haptics")))

@@ -1,46 +1,25 @@
-/* Backdrop sampling stays on floating controls and panels. Content within a
-   panel uses translucent fills so long lists share a single blur. */
+/* One soft blur per panel. Nested rows add contrast without sampling
+   the map again, even in long aircraft lists. */
 :root {
-  --glass-color: color-mix(in srgb, var(--accent) 3%, white);
-  --veil: 49%;
-  /* One intensity for both the CSS edge and the reflection on the map. */
-  --specular: 1;
-  --frost: blur(18px) saturate(170%);
-  --gleam: #ffffffed;
-  --edge: #ffffff7d;
-  --reflect: #ffffff77;
-  --depth: #23386039;
-  --inset: #2031540f;
-  --glaze: linear-gradient(
-    150deg,
-    var(--reflect),
-    transparent 28%,
-    transparent 73%,
-    var(--reflect)
-  );
-  --rim:
-    inset 0 1.25px 0 var(--gleam), inset 1px 0 0 var(--edge),
-    inset -1px 0 0 var(--edge), inset 0 -1px 0 var(--edge);
-  --lift:
-    var(--rim), inset 0 -4px 9px var(--inset), inset 0 2px 6px var(--reflect),
-    0 8px 26px -7px var(--depth), 0 1px 4px var(--inset);
-  --fill: color-mix(in srgb, var(--glass-color) 56%, transparent);
-  --active-fill: color-mix(in srgb, var(--accent) 14%, var(--glass-color));
+  --panel-color: #f4f6f9;
+  --veil: 50%;
+  --frost: blur(17px) saturate(115%);
+  --inset: #20315412;
+  --rim: inset 0 0 0 1px #1428490b;
+  --lift: 0 3px 14px #15294920, 0 1px 3px #14243915;
+  --fill: rgb(255 255 255 / 54%);
+  --active-fill: color-mix(in srgb, var(--accent) 13%, var(--panel-color));
   --button-ink: color-mix(in srgb, var(--accent) 85%, var(--ink));
   --motion: 360ms cubic-bezier(0.22, 0.82, 0.22, 1);
 }
 :root.dark {
-  --glass-color: #202023;
-  --veil: 74%;
-  --specular: 0.12;
-  --edge: #ffffff08;
-  --reflect: #ffffff06;
-  --depth: #0007;
+  --panel-color: #16191f;
+  --veil: 58%;
   --inset: #0002;
-  --rim: inset 0 1px 2px #ffffff05;
-  --lift: 0 8px 26px -7px var(--depth), 0 1px 5px var(--inset);
-  --fill: #ffffff10;
-  --active-fill: color-mix(in srgb, var(--accent) 17%, var(--glass-color));
+  --rim: inset 0 0 0 1px #0001;
+  --lift: 0 4px 14px #0004, 0 1px 3px #0002;
+  --fill: rgb(56 62 73 / 50%);
+  --active-fill: color-mix(in srgb, var(--accent) 17%, var(--panel-color));
   --button-ink: color-mix(in srgb, var(--accent) 75%, white);
 }
 :root.opaque {
@@ -90,68 +69,33 @@ header > * {
 .map-credit,
 .collapseBtn.surface,
 .timeline.surface {
+  box-shadow: var(--lift);
   background-color: color-mix(
     in srgb,
-    var(--glass-color) var(--veil),
+    var(--panel-color) var(--veil),
     transparent
   );
-  background-image: var(--glaze);
-  box-shadow: var(--lift);
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);
 }
-/* Keep the refracted contour in focus. On maps without the lens pass
-   the same surfaces retain their frosted background. */
-#app[data-lenses]
-  :is(header > .surface, .stack, .show-sheet, .collapseBtn, .legend) {
+.modal.surface,
+.layers.surface,
+.zone-menu.surface,
+.choice-menu.surface {
+  /* Portals can cover text as well as map features. */
   background-color: color-mix(
     in srgb,
-    var(--glass-color) calc(var(--veil) - 15%),
+    var(--panel-color) max(76%, var(--veil)),
     transparent
   );
-  -webkit-backdrop-filter: blur(2px) saturate(140%);
-  backdrop-filter: blur(2px) saturate(140%);
-}
-#app[data-lenses] :is(.timeline, .layers, .map-credit) {
-  -webkit-backdrop-filter: blur(3px) saturate(138%);
-  backdrop-filter: blur(3px) saturate(138%);
-}
-#app[data-lenses] .panel {
-  -webkit-backdrop-filter: blur(6px) saturate(148%);
-  backdrop-filter: blur(6px) saturate(148%);
 }
 .actions,
 .stack {
   position: relative;
 }
-/* Two opposing highlights follow the rim, leaving controls unobstructed. */
-@supports (mask-composite: exclude) {
-  :is(.surface, .stack)::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    border-radius: inherit;
-    pointer-events: none;
-    padding: 1.25px;
-    opacity: var(--specular);
-    background: linear-gradient(
-      141deg,
-      #fff 2%,
-      transparent 40%,
-      transparent 61%,
-      #ffffffcd
-    );
-    mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    mask-composite: exclude;
-  }
-}
 nav.surface,
 .actions,
 .stack,
-.legend,
 .show-sheet.surface,
 .collapseBtn.surface {
   border-radius: 999px;
@@ -169,8 +113,8 @@ nav.surface,
   font-weight: 600;
   letter-spacing: -0.85px;
   text-shadow:
-    0 0 2px var(--glass-color),
-    0 0 5px var(--glass-color);
+    0 0 2px var(--panel-color),
+    0 0 5px var(--panel-color);
 }
 .actions {
   padding: 4px;
@@ -200,8 +144,7 @@ nav::before {
   transform: translateX(calc(var(--tab) * 100%));
   transition: transform 410ms cubic-bezier(0.2, 0.85, 0.23, 1.08);
   border-radius: inherit;
-  background:
-    var(--glaze), color-mix(in srgb, var(--active-fill) 87%, transparent);
+  background: var(--active-fill);
   box-shadow:
     var(--rim),
     0 2px 6px var(--inset);
@@ -231,13 +174,6 @@ nav button.active {
 .modal,
 .timeline {
   border-radius: 30px;
-}
-.panel {
-  background-color: color-mix(
-    in srgb,
-    var(--glass-color) min(100%, var(--veil) + 12%),
-    transparent
-  );
 }
 @media (min-width: 760px) and (height > 520px) {
   .panel {
@@ -284,7 +220,7 @@ h2,
 .playback-actions button,
 .modal .soft,
 input:is([type="number"], [type="text"]) {
-  background: var(--glaze), var(--fill);
+  background: var(--fill);
   border: none;
   box-shadow:
     var(--rim),
@@ -292,9 +228,7 @@ input:is([type="number"], [type="text"]) {
 }
 .search {
   height: 48px;
-  box-shadow:
-    inset 0 1px 3px var(--inset),
-    inset 0 -1px 0 var(--edge);
+  box-shadow: var(--rim);
   background: color-mix(in srgb, var(--ink) 6%, var(--fill));
 }
 .search-row .soft {
@@ -315,10 +249,8 @@ input:is([type="number"], [type="text"]) {
 .playback-actions .primary,
 .search-row .soft.active {
   color: var(--primary-text);
-  background: linear-gradient(180deg, #fff2, transparent 70%), var(--accent);
-  box-shadow:
-    inset 0 1px 2px #fff7,
-    0 2px 7px var(--depth);
+  background: var(--accent);
+  box-shadow: 0 2px 7px var(--inset);
 }
 .dark :is(.primary, .search-row .soft.active) {
   background: color-mix(in srgb, var(--accent) 60%, #007aff);
@@ -356,13 +288,6 @@ input:is([type="number"], [type="text"]) {
   background: #0c162c40;
 }
 .modal {
-  /* A dialog can cover another text surface even when the browser
-     reports blur support but skips compositing it. */
-  background-color: color-mix(
-    in srgb,
-    var(--glass-color) max(94%, var(--veil)),
-    transparent
-  );
   scrollbar-width: thin;
 }
 .modal[data-state="open"] {
@@ -372,7 +297,7 @@ input:is([type="number"], [type="text"]) {
   scrollbar-width: thin;
 }
 .tableScroll th {
-  background: var(--glass-color);
+  background: var(--panel-color);
 }
 .toast,
 .tip,
@@ -585,8 +510,7 @@ input:is([type="number"], [type="text"]) {
 }
 .stats .statCards section:first-child {
   color: var(--button-ink);
-  background:
-    var(--glaze), color-mix(in srgb, var(--active-fill) 87%, transparent);
+  background: var(--active-fill);
 }
 .stats .bars {
   justify-content: flex-start;
@@ -604,7 +528,7 @@ input:is([type="number"], [type="text"]) {
   background: linear-gradient(
     to top,
     var(--accent),
-    color-mix(in srgb, var(--accent) 57%, var(--glass-color))
+    color-mix(in srgb, var(--accent) 57%, var(--panel-color))
   );
   transform-origin: bottom;
   animation: grow 380ms var(--ease);
@@ -720,11 +644,6 @@ input:is([type="number"], [type="text"]) {
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: 25px;
-  background-color: color-mix(
-    in srgb,
-    var(--glass-color) max(93%, var(--veil)),
-    transparent
-  );
   transform-origin: var(--bits-popover-content-transform-origin);
   scrollbar-width: thin;
 }

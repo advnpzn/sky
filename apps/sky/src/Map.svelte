@@ -2,9 +2,9 @@
   import { MediaQuery } from "svelte/reactivity";
   import { LiveMotion, sample, at, positionAt, type Replay } from "./motion";
   import { Popover } from "bits-ui";
+  import MapGuide from "./ui/MapGuide.svelte";
   import Toggle from "./ui/Toggle.svelte";
   import { pulse } from "./ui/haptics.svelte";
-  import { mountLenses } from "./ui/lenses";
 
   import { onMount, untrack } from "svelte";
   import {
@@ -36,6 +36,9 @@
     compact,
     covered,
     scale,
+    metric,
+    showAltitude,
+    showScale,
     overview,
   }: {
     planes: Aircraft[];
@@ -55,13 +58,16 @@
     compact: boolean;
     covered: number;
     scale: number;
+    metric: boolean;
+    showAltitude: boolean;
+    showScale: boolean;
     overview: Point[];
   } = $props();
   let host: HTMLDivElement,
     map: GLMap,
     ready = $state(false),
     loadingStyle = $state(true),
-    started = $state(false),
+    mountedMap = $state.raw<GLMap>(),
     failed = $state(false),
     raster = $state(false),
     heat = $state(false),
@@ -238,7 +244,7 @@
     ready = true;
   }
   $effect(() => {
-    if (!started) return;
+    if (!mountedMap) return;
     const theme = style,
       ctl = new AbortController();
     ready = false;
@@ -507,11 +513,11 @@
     else
       map.panBy([
         key === "d" ? 100 : key === "a" ? -100 : 0,
-        key === "s" ? 100 : -100,
+        key === "s" ? 100 : key === "w" ? -100 : 0,
       ]);
   }
   $effect(() => {
-    if (!started) return;
+    if (!mountedMap) return;
     const pts = planes.some(located) ? planes : overview;
     if (!fitted && pts.some(located)) untrack(() => fit(pts));
   });
@@ -538,12 +544,12 @@
         center,
         zoom,
         attributionControl: false,
+        locale: { "ScaleControl.NauticalMiles": "NM" },
         maxPitch: 0,
       });
       map.on("error", (e) => console.warn("Map resource", e.error?.message));
       map.on("rotate", () => (bearing = map.getBearing()));
       map.on("style.load", setup);
-      const releaseLenses = mountLenses(map);
       map.on("idle", () => {
         if (ready) loadingStyle = false;
       });
@@ -582,9 +588,8 @@
             ? "pointer"
             : "";
       });
-      started = true;
+      mountedMap = map;
       return () => {
-        releaseLenses();
         map.remove();
       };
     } catch {
@@ -602,6 +607,9 @@
     <progress class="mapProgress" aria-label="Loading map"></progress>
   {/if}
   {#if error}<span class="mapError">{error}</span>{/if}
+  {#if mountedMap && (showAltitude || showScale)}
+    <MapGuide map={mountedMap} {metric} {showAltitude} {showScale} />
+  {/if}
   <div class="map-credit">
     {#if raster}<span>Fallback map</span>{:else}
       <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">

@@ -22,7 +22,9 @@ Check `curl -fsS http://127.0.0.1:8787/api/v1/health`. A delayed state means the
 
 Sky uses floating navigation, controls and panels over a continuous map. Open **Statistics** to expand the left panel without losing the map position. Drag the right edge of the panel on desktop to set separate widths for statistics and flights. Double-click the edge to restore the default width. Short date ranges show daily peaks, while longer ranges show a calendar. Selecting a live aircraft on the map returns to Live.
 
-Inspired by [Sam Asante's Liquid Glass](https://github.com/samasante/liquid-glass), Sky uses a custom MapLibre layer in `apps/sky/src/ui/lenses.ts` to refract the live map at the edges of the floating controls. The layer reuses the map's WebGL2 context and shares one texture of at most 8 MiB. Text and controls stay in HTML. CSS in `apps/sky/src/ui/glass.css` provides the frosted fallback. Use **Settings > Reduce transparency** for solid surfaces. Sky also respects browser preferences for reduced transparency, increased contrast and reduced motion.
+Panels and map controls use a soft background blur with translucent fills. Menus have a stronger tint to keep overlapping text legible. **Settings > Appearance > Reduce transparency** makes them solid. Sky respects browser preferences for reduced transparency, increased contrast and reduced motion.
+
+The altitude key matches aircraft colors. The distance scale follows zoom and latitude, in nautical miles for aviation units or kilometers and meters for metric. Toggle either in **Settings > Map**. Compact views prioritize the distance scale when both guides cannot fit. **Settings > Keyboard shortcuts** lists keys and their actions.
 
 On phones, Live opens with the map filling the space between the header and navigation. Tap **Live aircraft** to open the list or drag the button up for a partial view. Drag the panel handle down or tap the down arrow to hide it. Reopening the panel preserves the selected flight and playback position.
 

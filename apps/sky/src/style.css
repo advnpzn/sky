@@ -69,8 +69,7 @@ small {
 }
 small,
 .badge,
-.count,
-.legend {
+.count {
   font: 400 12px/16px var(--body);
   letter-spacing: 0.1px;
 }
@@ -142,7 +141,6 @@ nav,
 .sectionBar,
 .row,
 label,
-.legend,
 .size-control,
 .playback-actions {
   display: flex;
@@ -585,33 +583,6 @@ input:is([type="number"], [type="text"]) {
 .filters > div {
   margin: 16px 0;
 }
-.legend {
-  position: absolute;
-  right: var(--pad);
-  bottom: 38px;
-  padding: 12px 18px;
-  border-radius: 20px;
-  gap: 16px;
-  font-weight: 500;
-}
-.ramp {
-  width: 154px;
-  height: 6px;
-  margin: 3px 0 4px;
-  border-radius: 99px;
-  background: linear-gradient(
-    90deg,
-    #e6941e,
-    #08ae75,
-    #0497cd,
-    #1568ed,
-    #8c40e0
-  );
-}
-.legend small {
-  font-size: 11px;
-}
-
 .detail > * + * {
   margin-top: 14px;
 }
@@ -997,7 +968,6 @@ th button {
     visibility: hidden;
     transition: visibility 0s 320ms;
   }
-  .legend,
   .resizer,
   .collapseBtn {
     display: none;
@@ -1246,8 +1216,7 @@ th button {
     padding: 4px 10px 14px;
   }
   .resizer,
-  .search kbd,
-  .legend {
+  .search kbd {
     display: none;
   }
   .timeline {

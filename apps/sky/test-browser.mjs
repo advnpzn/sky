@@ -190,12 +190,37 @@ try {
         getComputedStyle(el).getPropertyValue("--accent").trim(),
       );
   expect(await accent()).toBe("#0064d2");
-  const rimOpacity = () =>
-    mainNav.evaluate((el) => Number(getComputedStyle(el, "::after").opacity));
-  const lightRim = await rimOpacity();
+  const shortcuts = settings.getByText("Keyboard shortcuts");
+  await shortcuts.click();
+  await expect(settings.locator("dl kbd")).toHaveText([
+    "/",
+    "Ctrl",
+    "K",
+    "Cmd",
+    "K",
+    "W",
+    "A",
+    "S",
+    "D",
+    "Q",
+    "E",
+    "L",
+    "M",
+    "T",
+    "F",
+    "Esc",
+    "?",
+  ]);
+  await expect(
+    settings.locator("dl > div").filter({ hasText: "Zoom out" }).locator("kbd"),
+  ).toHaveText("Q");
+  await shortcuts.click();
+  await expect(sidebar).toHaveCSS("backdrop-filter", /blur/);
+  await expect(mainNav).toHaveCSS("backdrop-filter", /blur/);
   const transparency = p.getByRole("switch", { name: "Reduce transparency" });
   await transparency.click();
   await expect(p.locator("html")).toHaveClass(/opaque/);
+  await expect(mainNav).toHaveCSS("backdrop-filter", "none");
   await expect(sidebar).toHaveCSS("backdrop-filter", "none");
   await transparency.click();
   await expect(p.locator("html")).not.toHaveClass(/opaque/);
@@ -216,7 +241,8 @@ try {
   await settings.getByRole("button", { name: "Dark", exact: true }).click();
   await expect(p.locator("html")).toHaveClass(/dark/);
   expect(await accent()).toBe("#66b0ff");
-  expect(await rimOpacity()).toBeLessThan(lightRim);
+  await expect(sidebar).toHaveCSS("backdrop-filter", /blur/);
+  await expect(p.locator("html")).toHaveCSS("--veil", "58%");
   await p.emulateMedia({ contrast: "more" });
   await expect(p.locator("html")).toHaveCSS("--veil", "100%");
   await expect(sidebar).toHaveCSS("backdrop-filter", "none");

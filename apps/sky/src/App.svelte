@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Shortcuts from "./ui/Shortcuts.svelte";
   import TimeSettings from "./ui/TimeSettings.svelte";
   import {
     display,
@@ -82,6 +83,8 @@
     ),
     base = $state(pref("base", "auto")),
     scale = $state(+pref("scale", "1")),
+    showAltitude = $state(pref("showAltitude", "yes") === "yes"),
+    showScale = $state(pref("showScale", "yes") === "yes"),
     reduceGlass = $state(pref("reduceGlass", "no") === "yes"),
     external = $state(pref("external", "yes") === "yes");
   const phone = new MediaQuery(
@@ -537,6 +540,8 @@
       labels: labels ? "yes" : "no",
       scale: String(scale),
       external: external ? "yes" : "no",
+      showAltitude: showAltitude ? "yes" : "no",
+      showScale: showScale ? "yes" : "no",
       reduceGlass: reduceGlass ? "yes" : "no",
       haptics: feedback.enabled ? "yes" : "no",
     }))
@@ -898,6 +903,9 @@
         bind:menu={layersOpen}
         bind:base
         {scale}
+        {metric}
+        {showAltitude}
+        {showScale}
         {dark}
         {accent}
         phone={phone.current}
@@ -1422,18 +1430,6 @@
         </button>
       </div>
     </div>
-  {:else}
-    <div class="legend surface">
-      <span>Altitude ({metric ? "m" : "ft"})</span>
-      <div>
-        <div class="ramp"></div>
-        <div class="flex justify-between">
-          <small>0</small><small>{metric ? "6k" : "20k"}</small><small>
-            {metric ? "12k+" : "40k+"}
-          </small>
-        </div>
-      </div>
-    </div>
   {/if}
 </main>
 {#snippet flightRow(f: Flight)}
@@ -1488,6 +1484,8 @@
             />
           </div>
           <Toggle label="Flight labels" bind:checked={labels} />
+          <Toggle label="Altitude key" bind:checked={showAltitude} />
+          <Toggle label="Distance scale" bind:checked={showScale} />
           {#if document.fullscreenEnabled}
             <button
               class="fullscreen"
@@ -1524,14 +1522,7 @@
           </div>
         </div>
         <div class="settings-group disclosures">
-          <details>
-            <summary>Keyboard shortcuts</summary>
-            <p>
-              Search with / or Ctrl+K. Use WASD to pan, Q and E to zoom, L for
-              labels, M for multiple selection, T for trails, F to follow, and
-              Escape to close.
-            </p>
-          </details>
+          <Shortcuts />
           <details>
             <summary>About Sky</summary>
             <p>
