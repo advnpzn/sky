@@ -36,7 +36,7 @@ if __name__ == "__main__":
     mount_web(app, Path(os.getenv("SKY_WEB", web)), FEED)
     uvicorn.run(
         app,
-        host="127.0.0.1",
+        host=os.getenv("SKY_HOST", "127.0.0.1"),
         port=int(os.getenv("SKY_PORT", "8787")),
         limit_concurrency=24,
         access_log=False,

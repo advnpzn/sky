@@ -1,0 +1,27 @@
+services:
+  sky:
+    image: ${SKY_IMAGE:-sky:local}
+    build: .
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - target: 8787
+        published: "${SKY_PORT:-8787}"
+        host_ip: "${SKY_BIND:-127.0.0.1}"
+    volumes:
+      - type: bind
+        source: ${SKY_FEED:-/run/readsb}
+        target: /run/readsb
+        read_only: true
+        bind:
+          create_host_path: false
+      - archive:/var/lib/sky
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+
+volumes:
+  archive:

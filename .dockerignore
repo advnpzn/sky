@@ -1,0 +1,26 @@
+# Only these inputs are needed. Never send receiver archives or credentials.
+**
+!LICENSE
+!start.sh
+!apps/backend/pyproject.toml
+!apps/backend/uv.lock
+!apps/backend/sky/*.py
+!apps/backend/sky/schema.sql
+!apps/sky/package.json
+!apps/sky/pnpm-lock.yaml
+!apps/sky/index.html
+!apps/sky/svelte.config.js
+!apps/sky/tsconfig.json
+!apps/sky/vite.config.ts
+!apps/sky/src/**
+!apps/sky/public/**
+**/.env*
+**/*.db*
+**/*.sqlite*
+**/*.pem
+**/*.key
+**/fr24feed.ini
+**/node_modules
+**/__pycache__
+**/.venv
+**/.sky-data

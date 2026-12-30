@@ -1,6 +1,6 @@
 # Sky operations guide
 
-See [Run Sky locally](README.md#run-sky-locally) to get started. Use the managed installation below for automatic startup.
+See [Run Sky locally](README.md#run-sky-locally) to get started. For automatic startup, use [Docker Compose](docs/containers.md) or the managed installation below.
 
 ## Standalone mode
 
@@ -12,7 +12,8 @@ Run `./start.sh` for a local session. This starts the recorder and a single Uvic
 | --- | --- | --- |
 | `SKY_FEED` | `/run/readsb` | Directory containing aircraft.json and optional stats.json |
 | `SKY_DATA` | `.sky-data` in the checkout | Private directory for sky.db and its journal |
-| `SKY_PORT` | `8787` | Loopback port for the local server |
+| `SKY_HOST` | `127.0.0.1` | Standalone server bind address. The image listens on all container interfaces and Compose publishes to host loopback. |
+| `SKY_PORT` | `8787` | Port for the local server |
 
 Relative paths start at the repository root. Keep the data directory outside the web build. The web server publishes the aircraft snapshot and a fixed refresh interval. It does not publish the decoder configuration. Sky reads registration, type, description and military status from the optional `r`, `t`, `desc` and `dbFlags` fields. Country labels show the ICAO state allocation for the aircraft address.
 

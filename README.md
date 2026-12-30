@@ -2,7 +2,7 @@
 
 Sky is a self-hosted flight tracker for a single ADS-B receiver. Watch nearby aircraft, search past sightings and replay recorded tracks from a local SQLite archive.
 
-[Live map](https://sky.advnpzn.dev/) | [Run Sky locally](#run-sky-locally) | [Deployment guide](SKY.md) | [Receiver setup](deploy/receiver/README.md)
+[Live map](https://sky.advnpzn.dev/) | [Docker](#run-with-docker) | [Run locally](#run-sky-locally) | [Deployment guide](SKY.md) | [Receiver setup](deploy/receiver/README.md)
 
 [![Recorded flight GIA951 near Puducherry on the Liberty map with its aircraft photo, recorded track, altitude, speed and replay controls](docs/screenshots/replay-liberty.png)](docs/screenshots/replay-liberty.png)
 
@@ -31,6 +31,16 @@ Maps by [OpenFreeMap](https://openfreemap.org/) and [OpenMapTiles](https://openm
 - **History** lets you scrub through a flight or replay traffic across the receiver's coverage area.
 - **Aircraft** groups visits by ICAO address. Save favorites locally and optionally load credited photos and reported routes.
 - **Statistics** shows traffic, message rates, coverage and gaps in reception.
+
+## Run with Docker
+
+With Docker Compose and a decoder writing to `/run/readsb`, run this from the repository root on Linux AMD64 or ARM64.
+
+```sh
+docker compose up --build -d --wait
+```
+
+Open [Sky on localhost](http://127.0.0.1:8787/). Compose starts the UI, API and recorder with a read-only feed and a persistent SQLite volume. See the [container guide](docs/containers.md) for other feed paths, image builds, GHCR releases and backups.
 
 ## Run Sky locally
 

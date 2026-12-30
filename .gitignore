@@ -24,6 +24,7 @@ dist/
 test-results/
 playwright-report/
 coverage/
+/sky-image*.tar*
 
 # Local tooling
 *.log
