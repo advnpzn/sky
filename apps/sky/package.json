@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "6.0.1",
+    "@internationalized/date": "3.12.4",
     "bits-ui": "^2.24.4",
     "idb-keyval": "^6.3.0",
     "maplibre-gl": "^6.23.1",

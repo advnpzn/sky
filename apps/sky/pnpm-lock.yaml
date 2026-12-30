@@ -11,6 +11,9 @@ importers:
       '@fontsource-variable/inter':
         specifier: 6.0.1
         version: 6.0.1
+      '@internationalized/date':
+        specifier: 3.12.4
+        version: 3.12.4
       bits-ui:
         specifier: ^2.24.4
         version: 2.24.4(@internationalized/date@3.12.4)(svelte@5.63.0)

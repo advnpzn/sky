@@ -116,14 +116,48 @@ try {
     "true",
   );
   await sidebar.getByRole("button", { name: "Custom" }).click();
-  await expect(sidebar.locator("input[type=date]")).toHaveCount(2);
+  const select = async (control, name) => {
+    await control.click();
+    await p.getByRole("option", { name, exact: true }).click();
+    await expect(control).toContainText(name);
+  };
+  const from = sidebar.getByRole("button", { name: /^From,/ });
+  const calendar = p.getByRole("dialog", { name: "From" });
+  const oldDay = await from.textContent();
+  await from.click();
+  const chosen = calendar.locator(".calendar-day[data-selected]");
+  await expect(chosen).toBeVisible();
+  await expect(calendar.getByRole("combobox", { name: "Hour" })).toHaveCount(0);
+  await chosen.press("ArrowLeft");
+  await p.keyboard.press("Enter");
+  await p.keyboard.press("Escape");
+  await expect(calendar).toBeHidden();
+  await expect(from).toHaveText(oldDay);
+  await expect(from).toBeFocused();
+  await from.click();
+  await chosen.press("ArrowLeft");
+  await p.keyboard.press("Enter");
+  await calendar.getByRole("button", { name: "Done" }).click();
+  await expect(from).not.toHaveText(oldDay);
+  await go("History");
+  await from.click();
+  await calendar.getByRole("button", { name: "Previous month" }).click();
+  await calendar.locator('.calendar-day[data-value$="-12"]:visible').click();
+  await select(calendar.getByRole("combobox", { name: "Hour" }), "07");
+  await select(calendar.getByRole("combobox", { name: "Minute" }), "23");
+  await calendar.getByRole("button", { name: "Done" }).click();
+  await expect(from).toContainText("07:23");
+  await expect(from).toContainText("12 ");
+  await from.click();
+  await calendar.getByRole("button", { name: "Clear" }).click();
+  await expect(
+    sidebar.getByRole("button", { name: "Replay last hour" }),
+  ).toBeVisible();
   await go("Live");
   await expect(sidebar).toHaveCSS("width", before + "px");
   await p.getByRole("button", { name: "Filters", exact: true }).click();
   const filters = p.locator(".filters");
-  await filters
-    .getByRole("combobox", { name: "Source" })
-    .selectOption({ label: "ADS-B" });
+  await select(filters.getByRole("combobox", { name: "Source" }), "ADS-B");
   await expect(p.locator(".count")).toHaveText("49");
   await filters.getByRole("spinbutton").first().fill("40000");
   await expect(p.locator(".count")).toHaveText("0");
@@ -170,11 +204,11 @@ try {
   await labels.click();
   await expect(labels).toBeChecked({ checked: !wasSelected });
   const units = settings.getByRole("combobox", { name: "Units" });
-  await units.selectOption({ label: "Metric" });
+  await select(units, "Metric");
   await expect
     .poll(() => p.evaluate(() => localStorage.getItem("sky.units")))
     .toBe("m");
-  await units.selectOption({ label: "Feet and knots" });
+  await select(units, "Feet and knots");
   const scale = settings.getByRole("slider", { name: "Aircraft size" });
   const size = await scale.inputValue();
   await scale.press("ArrowRight");

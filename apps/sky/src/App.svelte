@@ -1,6 +1,7 @@
 <script lang="ts">
   import Segmented from "./ui/Segmented.svelte";
   import Choice from "./ui/Choice.svelte";
+  import DateControl from "./ui/DateControl.svelte";
   import Toggle from "./ui/Toggle.svelte";
   import Slider from "./ui/Slider.svelte";
   import Tip from "./ui/Tip.svelte";
@@ -339,7 +340,8 @@
     }
   }
   function playRange(at?: number) {
-    if (!start) start = local((at || now()) - 3600);
+    if (!start)
+      start = local((at || (end ? Date.parse(end) / 1000 : now())) - 3600);
     if (!end) end = local((at || now()) + 60);
     if (!(maxTime > minTime)) {
       notify("Choose an end after the start");
@@ -654,7 +656,12 @@
   }
   function shortcuts(e: KeyboardEvent) {
     const key = e.key.toLowerCase();
-    if (settings || table) return;
+    if (
+      settings ||
+      table ||
+      document.querySelector(".date-dialog, .choice-menu")
+    )
+      return;
     if ((e.metaKey || e.ctrlKey) && key === "k") {
       e.preventDefault();
       void focusSearch();
@@ -1158,12 +1165,21 @@
               </p>{/each}
           {:else if tab === 1}
             <div class="dateRange">
-              <label>
-                From<input type="datetime-local" bind:value={start} />
-              </label>
-              <label>
-                Until<input type="datetime-local" bind:value={end} />
-              </label>
+              <DateControl
+                label="From"
+                timed
+                bind:value={start}
+                max={end}
+                initial={() =>
+                  local((end ? Date.parse(end) / 1000 : now()) - 3600)}
+              />
+              <DateControl
+                label="Until"
+                timed
+                bind:value={end}
+                min={start}
+                initial={() => local(now())}
+              />
             </div>
 
             <button class="primary w-full" onclick={() => playRange()}>
@@ -1279,9 +1295,17 @@
               filled
             />{/if}
         </button>
-        <select aria-label="Replay speed" bind:value={rate}>
-          {#each [1, 5, 10, 60] as n}<option value={n}>{n}x</option>{/each}
-        </select>
+        <Choice
+          compact
+          label="Replay speed"
+          bind:value={rate}
+          options={[
+            [1, "1x"],
+            [5, "5x"],
+            [10, "10x"],
+            [60, "60x"],
+          ]}
+        />
         <small>
           {playError
             ? "Unavailable"

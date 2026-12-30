@@ -281,15 +281,9 @@ h2,
 .search,
 .soft,
 .search-row .soft,
-.playback-actions :is(button, select),
+.playback-actions button,
 .modal .soft,
-input:is(
-  [type="number"],
-  [type="text"],
-  [type="date"],
-  [type="datetime-local"]
-),
-select {
+input:is([type="number"], [type="text"]) {
   background: var(--glaze), var(--fill);
   border: none;
   box-shadow:
@@ -311,7 +305,6 @@ select {
 .soft,
 .search-row .soft,
 .playback-actions button,
-.playback-actions select,
 .playback-actions .primary,
 .playback-actions button:last-child,
 .photo small,
@@ -568,16 +561,6 @@ select {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-}
-.stats-dates label {
-  display: grid;
-  gap: 4px;
-  font-size: 14px;
-}
-.stats-dates input {
-  font-size: 16px;
-  padding-inline: 8px;
-  width: 100%;
 }
 .stats section {
   padding: 16px;

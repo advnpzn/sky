@@ -2,6 +2,8 @@
   // Centerlines on a 24-unit grid. Filled paths are used for active tabs
   // and the symbols whose outlines have a distinct selected state.
   const paths = {
+    calendar:
+      "M7 3v4m10-4v4M3 10h18M6 5h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z M7 14h1m4 0h1m4 0h.1M7 17h1m4 0h1",
     add: "M12 4v16M4 12h16",
     remove: "M4 12h16",
     arrow_back: "M15.5 3.5 7 12l8.5 8.5",

@@ -34,7 +34,7 @@ Choose System, Light or Dark in **Settings > Appearance**. Sky uses a single blu
 
 Sky follows [Apple Design Resources](https://developer.apple.com/design/resources/) for its visual hierarchy and interactions. The web theme in `apps/sky/src/ui/theme.css` uses the system font on Apple platforms. Inter is bundled for other devices, with its license in `apps/sky/public/Inter-OFL.txt`. Other scripts fall back to the device fonts. Sky draws its own line symbols in `src/ui/Symbol.svelte`.
 
-The Svelte controls in `src/ui` use native select, checkbox, date, time and range inputs. See `controls.css` for styling, including keyboard focus and high contrast behavior. Dialogs use Bits UI for focus management and dismissal. Altitude colors stay consistent across themes.
+The Svelte controls in `src/ui` use Bits UI for menus, calendars and dialogs, with native checkbox and range inputs. History uses local dates and 24-hour times. Statistics includes both selected days. Choose **Done** to apply a date or **Cancel** to discard edits. Use the arrow keys to navigate, Enter to select and Escape to close. Altitude colors stay consistent across themes.
 
 ## Playback performance
 

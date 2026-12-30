@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DateControl from "./ui/DateControl.svelte";
   import Segmented from "./ui/Segmented.svelte";
 
   import { api, now, fmt, alt, speed, clock, day } from "./data";
@@ -116,11 +117,8 @@
       ]}
     />
     {#if !days}<div class="stats-dates">
-        <label>
-          From<input type="date" bind:value={from} />
-        </label><label>
-          Through<input type="date" bind:value={until} />
-        </label>
+        <DateControl label="From" bind:value={from} max={until} />
+        <DateControl label="Through" bind:value={until} min={from} />
       </div>{/if}
   </div>
   {#if error}<p class="alert" role="alert">
@@ -223,7 +221,13 @@
         Last hour in range. Recorded every 10 seconds. Network feeds omit
         receiver signal and noise levels.
       </p>
-      <div class="tableScroll">
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex (Scrollable table needs keyboard access.) -->
+      <div
+        class="tableScroll"
+        role="region"
+        aria-label="Receiver samples"
+        tabindex="0"
+      >
         <table>
           <thead>
             <tr>

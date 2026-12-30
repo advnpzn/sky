@@ -149,7 +149,7 @@ try {
     const blocked = await page.evaluate(() => {
       const problems = [];
       for (const node of document.querySelectorAll(
-        "header button, .tools button, .map-credit a, .timeline button, .timeline select, .timeline input[type=range], .grip, .hide-sheet, .show-sheet, .collapseBtn",
+        "header button, .tools button, .map-credit a, .timeline button, .timeline input[type=range], .grip, .hide-sheet, .show-sheet, .collapseBtn",
       )) {
         const r = node.getBoundingClientRect();
         if (!r.width || getComputedStyle(node).visibility === "hidden")
@@ -211,6 +211,10 @@ try {
   }
   expect(await page.evaluate(() => window.mapClicks)).toBe(0);
   await checkLayout(320, 568);
+  const speed = timeline.getByRole("combobox", { name: "Replay speed" });
+  await speed.tap();
+  await page.getByRole("option", { name: "10x", exact: true }).tap();
+  await expect(speed).toHaveText("10x");
   await tap("Play");
   await tap("Pause");
   const slider = timeline.locator("input[type=range]");
@@ -330,6 +334,26 @@ try {
   await tap("Statistics");
   await expect(panel.locator(".statCards")).toBeVisible();
   await tap("Custom");
+  await panel.getByRole("button", { name: /^From,/ }).tap();
+  const picker = page.locator(".date-dialog");
+  await expect(picker.locator(".calendar-day[data-selected]")).toBeVisible();
+  for (const [width, height] of [
+    [320, 568],
+    [568, 320],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await settle();
+    const rect = await picker.boundingBox();
+    expect(rect.x).toBeGreaterThanOrEqual(0);
+    expect(rect.y).toBeGreaterThanOrEqual(0);
+    expect(rect.x + rect.width).toBeLessThanOrEqual(width);
+    expect(rect.y + rect.height).toBeLessThanOrEqual(height);
+    expect(
+      await picker.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1);
+  }
+  await tap("Cancel");
   for (const size of [
     [320, 568],
     [390, 844],
@@ -338,7 +362,7 @@ try {
     [390, 844],
   ]) {
     await checkLayout(...size);
-    await expect(panel.locator("input[type=date]")).toHaveCount(2);
+    await expect(panel.locator(".date-control")).toHaveCount(2);
   }
   await tap("Show map");
   await checkClosed();

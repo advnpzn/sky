@@ -135,25 +135,6 @@
   opacity: 0.5;
   cursor: default;
 }
-.choice {
-  position: relative;
-  gap: 6px;
-}
-.choice select {
-  flex: 1;
-  appearance: none;
-  padding: 0 21px 0 0;
-  background: none;
-  box-shadow: none;
-  color: var(--sub);
-  text-align: right;
-  text-align-last: right;
-}
-.choice .symbol {
-  position: absolute;
-  right: 0;
-  color: var(--sub);
-}
 .filters > div {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -165,20 +146,8 @@
   grid-template-columns: minmax(0, 1fr);
   font-size: 14px;
 }
-.filters input,
-.filters select {
+.filters input {
   font-size: 16px;
-}
-.filters .choice select {
-  text-align: start;
-  text-align-last: start;
-  padding: 0 30px 0 12px;
-  background: var(--fill);
-  box-shadow: var(--rim);
-}
-.filters .choice .symbol {
-  right: 10px;
-  bottom: 16px;
 }
 .filters .toggle.box {
   justify-content: space-between;
@@ -333,12 +302,10 @@ progress {
 }
 @media (forced-colors: active) {
   .toggle input:not([switch]),
-  .slider,
-  .choice select {
+  .slider {
     appearance: auto;
   }
-  .toggle input:not([switch])::before,
-  .choice .symbol {
+  .toggle input:not([switch])::before {
     display: none;
   }
   button[aria-pressed="true"],

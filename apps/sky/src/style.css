@@ -591,17 +591,10 @@ label {
 .toggle.box {
   padding: 0 10px;
 }
-input,
-select {
+input {
   accent-color: var(--accent);
 }
-input:is(
-  [type="number"],
-  [type="text"],
-  [type="date"],
-  [type="datetime-local"]
-),
-select {
+input:is([type="number"], [type="text"]) {
   background-color: transparent;
   border: 1px solid var(--outline);
   border-radius: 12px;
@@ -609,20 +602,8 @@ select {
   min-width: 0;
   min-height: 48px;
 }
-select option {
-  background: var(--surface);
-}
 .filters > div {
   margin: 16px 0;
-}
-.dateRange label {
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-.dateRange input {
-  max-width: 80%;
-  font-size: 16px;
-  padding-inline: 8px;
 }
 .legend {
   position: absolute;
@@ -767,7 +748,7 @@ details p {
   border-radius: 8px 28px 28px 8px;
   padding-right: 16px;
 }
-.playback-actions select {
+.playback-actions .choice {
   border-radius: 8px;
   border: 0;
   background: var(--container);
@@ -1159,7 +1140,7 @@ th button {
     font-size: 12px;
     padding: 4px;
   }
-  .playback-actions select {
+  .playback-actions .choice {
     width: 62px;
     padding-inline: 6px;
   }
@@ -1311,7 +1292,7 @@ th button {
     font-size: 12px;
     padding: 4px;
   }
-  .playback-actions select {
+  .playback-actions .choice {
     width: 62px;
     padding-inline: 6px;
   }
@@ -1357,7 +1338,7 @@ th button {
     width: 44px;
     padding: 0;
   }
-  .playback-actions select {
+  .playback-actions .choice {
     width: 58px;
     padding-inline: 4px;
   }
