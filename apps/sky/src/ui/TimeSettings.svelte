@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Popover } from "bits-ui";
-  import { display, zone, clock } from "../display.svelte";
+  import { display, zone, zoneName, clock } from "../display.svelte";
   import Choice from "./Choice.svelte";
   import Symbol from "./Symbol.svelte";
   let { metric = $bindable(), wall }: { metric: boolean; wall: number } =
@@ -16,7 +16,7 @@
       "UTC",
       "Asia/Kolkata",
       zone(),
-      ...(Intl.supportedValuesOf?.("timeZone") ?? []),
+      ...(Intl.supportedValuesOf?.("timeZone") ?? []).map(zoneName),
     ]),
   ];
   const label = (id: string) =>
@@ -25,7 +25,7 @@
     open = $state(false);
   const results = $derived(
     zones.filter((id) =>
-      label(id)
+      (id === "Asia/Kolkata" ? "Asia/Kolkata Asia/Calcutta" : label(id))
         .toLowerCase()
         .includes(search.trim().toLowerCase().replaceAll("_", " ")),
     ),

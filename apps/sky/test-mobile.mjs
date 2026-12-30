@@ -35,6 +35,11 @@ try {
   let photos = false;
   const requests = [];
   await page.addInitScript(() => {
+    // Exercise the longest replay time on small screens.
+    if (location.search.includes("session=1")) {
+      localStorage.setItem("sky.hour12", "yes");
+      localStorage.setItem("sky.timeDigits", "3");
+    }
     window.pulses = [];
     Object.defineProperty(navigator, "vibrate", {
       value(ms) {
@@ -119,6 +124,7 @@ try {
   const workspace = page.locator(".workspace");
   const panel = page.locator(".panel");
   const timeline = page.locator(".timeline");
+  await expect(timeline.locator("b span").last()).toHaveText(/\.000\s*[ap]m/i);
   async function settle() {
     await workspace.evaluate(async (node) => {
       // Rotation changes the measured player height after the first layout.
@@ -179,6 +185,9 @@ try {
       ))
         if (node.scrollWidth > node.clientWidth + 1)
           problems.push(node.className + " overflow");
+      const clock = document.querySelector(".timeline b span:last-child");
+      if (clock && clock.getClientRects().length > 1)
+        problems.push("Clock split across lines");
       const count = document.querySelector(".playback-actions small");
       if (count && count.clientHeight > 32)
         problems.push("Aircraft count wraps");

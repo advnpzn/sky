@@ -708,6 +708,9 @@ details p {
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
+.timeline b span {
+  white-space: nowrap;
+}
 .timeline .link {
   white-space: nowrap;
 }

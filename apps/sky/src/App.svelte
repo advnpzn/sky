@@ -1348,7 +1348,10 @@
     >
       <div class="flex justify-between items-center gap-2">
         <span class="badge recorded">Playback</span>
-        <b>{clock(readout ?? playhead, true)}</b>
+        <b>
+          <span>{dateLabel(readout ?? playhead)},</span>
+          <span>{clock(readout ?? playhead)}</span>
+        </b>
         <button class="link" onclick={() => navigate(0)}> Return live </button>
       </div>
       <Slider

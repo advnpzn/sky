@@ -1,14 +1,19 @@
 import { parseDateTime } from "@internationalized/date";
 import type { Point } from "./data";
 
-const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+// Some browser time zone lists still use the legacy identifier for Kolkata.
+export const zoneName = (id: string) =>
+  id === "Asia/Calcutta" ? "Asia/Kolkata" : id;
+const deviceZone = zoneName(
+  Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+);
 function stored(key: string, fallback: string) {
   return typeof localStorage === "undefined"
     ? fallback
     : (localStorage.getItem("sky." + key) ?? fallback);
 }
 function readZone() {
-  const zone = stored("zone", "device");
+  const zone = zoneName(stored("zone", "device"));
   try {
     if (zone !== "device") new Intl.DateTimeFormat("en", { timeZone: zone });
     return zone;
@@ -86,7 +91,8 @@ let shortFormat = $derived(makeClock(false, true));
 export function clock(ts: number, date = false) {
   return (date ? fullFormat : timeFormat).format(Math.round(ts * 1000));
 }
-export const dateLabel = (ts: number) => dateFormat.format(ts * 1000);
+export const dateLabel = (ts: number) =>
+  dateFormat.format(Math.round(ts * 1000));
 export const shortClock = (ts: number) =>
   shortFormat.format(ts * 1000).toUpperCase();
 
