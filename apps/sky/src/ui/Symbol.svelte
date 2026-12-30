@@ -40,7 +40,12 @@
   import play_arrow_fill from "@material-symbols/svg-400/rounded/play_arrow-fill.svg?raw";
   import pause_fill from "@material-symbols/svg-400/rounded/pause-fill.svg?raw";
 
+  import altitude from "@material-symbols/svg-400/rounded/altitude.svg?raw";
+  import speed from "@material-symbols/svg-400/rounded/speed.svg?raw";
+
   const icons = {
+    altitude,
+    speed,
     add,
     arrow_back,
     arrow_forward,

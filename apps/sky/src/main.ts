@@ -1,6 +1,7 @@
 import "./ui/material";
 import { mount } from "svelte";
 import "./style.css";
+import "./ui/glass.css";
 import App from "./App.svelte";
 mount(App, { target: document.getElementById("app")! });
 if (import.meta.env.PROD && "serviceWorker" in navigator) {

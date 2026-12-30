@@ -210,7 +210,6 @@
       })
       .catch(() => {
         if (!ctl.signal.aborted) {
-          error = "Using fallback map";
           raster = true;
           map.setStyle(
             {
@@ -326,18 +325,21 @@
   function padding() {
     const workspace = host.closest(".workspace")!;
     const layout = getComputedStyle(workspace);
+    const topInset = Math.max(0, -host.offsetTop);
+    const windowHeight = host.parentElement!.clientHeight;
     if (layout.display === "grid" || layout.getPropertyValue("--available")) {
-      const height = Math.max(0, host.clientHeight - covered);
+      const height = windowHeight;
+      const bottomInset = Math.max(0, host.clientHeight - height - topInset);
       const horizontal = height < 290;
       return {
-        top: Math.min(60, height * 0.4),
-        bottom: covered + Math.min(horizontal ? 50 : 32, height * 0.33),
+        top: topInset + Math.min(60, height * 0.4),
+        bottom: bottomInset + Math.min(horizontal ? 50 : 32, height * 0.33),
         left: 30,
         right: horizontal ? 30 : 78,
       };
     }
     return {
-      top: 55,
+      top: topInset + 42,
       left: compact
         ? 50
         : (parseInt(getComputedStyle(host).getPropertyValue("--wide")) || 360) +
@@ -472,7 +474,7 @@
   {/if}
   {#if error}<span class="mapError">{error}</span>{/if}
   <div class="map-credit">
-    {#if !raster}
+    {#if raster}<span>Fallback map</span>{:else}
       <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">
         &copy; OpenMapTiles
       </a>

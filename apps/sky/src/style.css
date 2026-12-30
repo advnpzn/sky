@@ -1,8 +1,8 @@
 @import "tailwindcss";
 @import "./ui/theme.css";
 :root {
-  --head: 80px;
-  --pad: 20px;
+  --head: 76px;
+  --pad: 18px;
   --wide: 376px;
 }
 body {
@@ -97,7 +97,7 @@ button {
   transition:
     background-color 0.18s var(--ease),
     color 0.18s var(--ease),
-    border-radius 0.22s var(--ease);
+    scale 0.16s var(--ease);
 }
 button:disabled {
   opacity: 0.38;
@@ -111,8 +111,15 @@ a:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
-button:active:not(:disabled) {
-  border-radius: 14px;
+button:active:not(
+    :disabled,
+    .grip,
+    .hide-sheet,
+    .show-sheet,
+    .resizer,
+    .tile-open
+  ) {
+  scale: 0.97;
 }
 button:hover:not(:disabled) {
   color: var(--ink);
@@ -232,8 +239,7 @@ nav .active .tab-icon {
 .actions button:first-child {
   background: var(--container);
 }
-.workspace,
-.stats {
+.workspace {
   height: calc(100dvh - var(--head));
   position: relative;
   isolation: isolate;
@@ -286,6 +292,9 @@ nav .active .tab-icon {
   box-shadow:
     0 2px 6px #21182b1a,
     0 1px 2px #21182b14;
+}
+.panel[hidden] {
+  display: none;
 }
 .panel {
   position: absolute;
@@ -929,62 +938,6 @@ th button {
   font-size: 14px;
 }
 
-.stats {
-  overflow: auto;
-  padding: 36px;
-}
-.stats section {
-  background: var(--surface);
-  padding: 24px;
-  border-radius: 24px;
-  margin-top: 16px;
-}
-.stats h2 {
-  margin-bottom: 12px;
-}
-.statCards {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
-.statCards section {
-  background: var(--container);
-}
-.statCards section:first-child {
-  background: var(--tint);
-  color: var(--selected);
-}
-.statCards section:last-child {
-  background: var(--md-sys-color-tertiary-container);
-  color: var(--md-sys-color-on-tertiary-container);
-}
-.statCards strong {
-  display: block;
-  margin-top: 12px;
-}
-.segments {
-  gap: 3px;
-  flex-wrap: wrap;
-}
-.segments button {
-  background: var(--container);
-  border-radius: 6px;
-  min-height: 44px;
-  padding-inline: 16px;
-}
-.segments button[aria-pressed="true"] {
-  background: var(--tint);
-  color: var(--selected);
-  border-radius: 24px;
-}
-.segments button:first-child {
-  border-top-left-radius: 24px;
-  border-bottom-left-radius: 24px;
-}
-.segments button:last-child {
-  border-top-right-radius: 24px;
-  border-bottom-right-radius: 24px;
-}
 .bars {
   display: flex;
   justify-content: space-around;
@@ -1038,6 +991,9 @@ th button {
   .workspace {
     --wide: 330px !important;
   }
+  .workspace.statistics {
+    --wide: 412px !important;
+  }
   .resizer {
     display: none;
   }
@@ -1054,9 +1010,6 @@ th button {
     padding: 8px 10px;
     right: 12px;
     width: calc(100% - var(--wide) - 44px);
-  }
-  .statCards {
-    grid-template-columns: 1fr 1fr;
   }
 }
 @media (width < 560px), (width < 760px) and (height > 520px) {
@@ -1090,14 +1043,12 @@ th button {
     width: auto;
     min-width: 64px;
   }
-  .workspace,
-  .stats {
+  .workspace {
     height: calc(100dvh - var(--head) - var(--nav));
   }
   /* The canvas stays full size. Move the player and sheet together without
      allocating a new WebGL buffer on every frame of a drag. */
   .workspace {
-    overflow: clip;
     --available: calc(100dvh - var(--head) - var(--nav));
     --slide: 320ms var(--ease);
     --offset: 0px;
@@ -1112,12 +1063,12 @@ th button {
     bottom: var(--covered);
   }
   .workspace .map {
-    height: var(--available);
+    height: 100dvh;
   }
   .mapWindow:has(.layers) .map {
     clip-path: inset(0 0 var(--covered));
   }
-  .workspace[data-sheet="full"]:not([data-dragging]) .mapWindow {
+  .workspace[data-sheet="full"]:not([data-dragging]) .mapWindow > :not(.map) {
     visibility: hidden;
     transition: visibility 0s 320ms;
   }
@@ -1152,9 +1103,7 @@ th button {
     max-height: none;
     z-index: 3;
   }
-  .panel.expanded {
-    border-radius: 0;
-  }
+
   .workspace[data-sheet="peek"]:not([data-dragging]) .scroll {
     max-height: calc(var(--peek) - 44px);
   }
@@ -1254,46 +1203,6 @@ th button {
   .playback-actions .primary {
     padding-inline: 14px;
   }
-  .stats {
-    padding: 16px;
-  }
-  .statCards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
-  }
-  .stats section {
-    padding: 16px;
-    margin-top: 12px;
-  }
-  .stats h1 {
-    font-size: 28px;
-  }
-  .stats h2,
-  .statCards strong {
-    font-size: 21px;
-    line-height: 28px;
-  }
-  .stats p {
-    font-size: 14px;
-    line-height: 20px;
-  }
-  .segments {
-    display: grid;
-    width: 100%;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 4px;
-  }
-  .segments button:nth-child(4) {
-    border-top-left-radius: 24px;
-    border-bottom-left-radius: 24px;
-  }
-  .segments button:nth-child(3) {
-    border-top-right-radius: 24px;
-    border-bottom-right-radius: 24px;
-  }
-  .segments button {
-    padding-inline: 10px;
-  }
   .tools .layers {
     max-width: calc(100vw - 96px);
     max-height: calc(60dvh - 110px);
@@ -1377,6 +1286,9 @@ th button {
     margin-inline: env(safe-area-inset-left) env(safe-area-inset-right);
     padding-bottom: env(safe-area-inset-bottom);
   }
+  .workspace.statistics {
+    grid-template-columns: min(50%, 410px) minmax(0, 1fr);
+  }
   .workspace:has(.closed) {
     grid-template-columns: 0 minmax(0, 1fr);
   }
@@ -1442,13 +1354,6 @@ th button {
   }
   .playback-actions .primary {
     padding-inline: 12px;
-  }
-  .stats {
-    padding: 12px max(16px, env(safe-area-inset-right)) 20px
-      max(16px, env(safe-area-inset-left));
-  }
-  .statCards {
-    grid-template-columns: 1fr 1fr;
   }
 }
 /* In the shortest landscape view the player fits under the details,
@@ -1570,7 +1475,9 @@ th button {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     animation: none !important;
     transition: none !important;
   }

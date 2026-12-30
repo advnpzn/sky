@@ -20,7 +20,9 @@ Check `curl -fsS http://127.0.0.1:8787/api/v1/health`. A delayed state means the
 
 ## Interface
 
-Sky uses the [Material 3 component reference](https://m3.material.io/components) and [Material Web](https://m3.material.io/develop/web). The app keeps top navigation on desktop and a bottom navigation bar and resizable sheet on phones. Sky shows connection problems in the Live view. Settings includes receiver and archive diagnostics.
+Sky uses floating navigation, controls and panels over a continuous map. Open **Statistics** to expand the left panel without losing the map position. Drag the right edge of the panel on desktop to set separate widths for statistics and flights. Double-click the edge to restore the default width. Short date ranges show daily peaks, while longer ranges show a calendar. Selecting a live aircraft on the map returns to Live.
+
+The Liquid Glass appearance uses CSS in `apps/sky/src/ui/glass.css` on top of Svelte and Material Web controls. Large surfaces share the backdrop effect with their inner cards. Use **Settings > Reduce transparency** for solid surfaces. Sky also respects browser preferences for reduced transparency, increased contrast and reduced motion.
 
 On phones, Live opens with the map filling the space between the header and navigation. Tap **Live aircraft** to open the list or drag the button up for a partial view. Drag the panel handle down or tap the down arrow to hide it. Reopening the panel preserves the selected flight and playback position.
 

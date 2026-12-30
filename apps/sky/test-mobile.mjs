@@ -83,6 +83,18 @@ try {
     if (pathname === "/data/receiver.json") return respond({ refresh: 1000 });
     if (pathname === "/data/aircraft.json")
       return respond({ now: Date.now() / 1000, aircraft: [] });
+    if (pathname === "/api/v1/statistics/summary")
+      return respond({
+        sessions: 42,
+        aircraft: 27,
+        highest: 42400,
+        fastest: 520,
+        types: [],
+        operators: [],
+        registrations: [],
+        altitudes: [],
+      });
+    if (pathname.startsWith("/api/v1/statistics/")) return respond([]);
     if (pathname === "/api/v1/health") return respond({ state: "recording" });
     if (pathname === "/api/v1/flights/1") return respond(flight);
     if (pathname === "/api/v1/flights/1/track")
@@ -287,6 +299,26 @@ try {
   await tap("Close settings");
   await tap("Reset bearing");
   expect(await page.evaluate(() => window.pulses.length)).toBe(n);
+  const canvas = await page.locator(".map canvas").elementHandle();
+  await tap("Statistics");
+  await expect(panel.locator(".statCards")).toBeVisible();
+  await tap("Custom");
+  for (const size of [
+    [320, 568],
+    [390, 844],
+    [568, 320],
+    [844, 390],
+    [390, 844],
+  ]) {
+    await checkLayout(...size);
+    await expect(panel.locator("input[type=date]")).toHaveCount(2);
+  }
+  await tap("Show map");
+  await checkClosed();
+  await expect(page.locator(".show-sheet")).toContainText("Statistics");
+  await tap("Show panel");
+  await expect(panel.locator(".statCards")).toBeVisible();
+  expect(await canvas.evaluate((node) => node.isConnected)).toBe(true);
   expect(errors).toEqual([]);
   console.log(
     "Live and replay controls passed at",

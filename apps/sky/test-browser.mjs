@@ -41,6 +41,29 @@ try {
         },
       });
     }
+    if (pathname.startsWith("/api/v1/statistics/")) {
+      if (pathname.endsWith("/summary"))
+        return route.fulfill({
+          json: {
+            sessions: 84,
+            aircraft: 29,
+            highest: 35000,
+            fastest: 510,
+            types: [],
+            operators: [],
+            registrations: [],
+            altitudes: [],
+          },
+        });
+      if (pathname.endsWith("/traffic"))
+        return route.fulfill({
+          json: Array.from({ length: 700 }, (_, i) => ({
+            ts: started - i * 3600,
+            peak: i === 99 ? 19 : 3,
+          })),
+        });
+      return route.fulfill({ json: [] });
+    }
     if (pathname.startsWith("/api/"))
       return route.fulfill({ status: 503, json: { detail: "Offline" } });
     return route.continue();
@@ -52,6 +75,36 @@ try {
   );
   await expect(p.locator(".count")).toHaveText("50");
   await expect(p.getByText(/Map unavailable/)).toBeVisible();
+  const sidebar = p.locator(".panel");
+  const mainNav = p.getByRole("navigation");
+  const go = (name) =>
+    mainNav.getByRole("button", { name, exact: true }).click();
+  const mapHost = await p.locator(".map").elementHandle();
+  const before = await sidebar.evaluate((node) => node.clientWidth);
+  await go("Statistics");
+  await expect(
+    sidebar.getByRole("heading", { name: "Receiver statistics" }),
+  ).toBeVisible();
+  await expect(sidebar.locator(".bars div")).toHaveCount(72);
+  await expect(sidebar.getByText("19 aircraft")).toBeVisible();
+  await expect(sidebar).toHaveCSS("width", before + 136 + "px");
+  expect(await mapHost.evaluate((node) => node.isConnected)).toBe(true);
+  expect(
+    await sidebar.evaluate((node) => getComputedStyle(node).transitionProperty),
+  ).toContain("width");
+  await sidebar.getByRole("button", { name: "Month" }).click();
+  const fold = p.getByRole("button", { name: "Toggle side panel" });
+  await fold.click();
+  await expect(sidebar).toBeHidden();
+  await fold.click();
+  await expect(sidebar.getByRole("button", { name: "Month" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await sidebar.getByRole("button", { name: "Custom" }).click();
+  await expect(sidebar.locator("input[type=date]")).toHaveCount(2);
+  await go("Live");
+  await expect(sidebar).toHaveCSS("width", before + "px");
   await p.getByRole("button", { name: "Filters", exact: true }).click();
   const filters = p.locator(".filters");
   await filters.locator("md-outlined-select").click();
@@ -94,7 +147,15 @@ try {
     expect(colors.size).toBe(6);
   }
   await checkPalettes();
-  const labels = p.locator(".modal md-switch").first();
+  const transparency = p.getByRole("switch", { name: "Reduce transparency" });
+  await transparency.click();
+  await expect(p.locator("html")).toHaveClass(/opaque/);
+  await expect(sidebar).toHaveCSS("backdrop-filter", "none");
+  await transparency.click();
+  await expect(p.locator("html")).not.toHaveClass(/opaque/);
+  const labels = p
+    .locator(".modal md-switch")
+    .filter({ has: p.getByRole("switch", { name: "Flight labels" }) });
   const wasSelected = await labels.evaluate((el) => el.selected);
   await labels.click();
   await expect(labels).toHaveJSProperty("selected", !wasSelected);

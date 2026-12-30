@@ -74,6 +74,7 @@
     ),
     base = $state(pref("base", "auto")),
     scale = $state(+pref("scale", "1")),
+    reduceGlass = $state(pref("reduceGlass", "no") === "yes"),
     external = $state(pref("external", "yes") === "yes");
   const phone = new MediaQuery(
     "(width < 560px), (width < 760px) and (height > 520px)",
@@ -164,7 +165,7 @@
       }
       return cursor ? replayAt(buffer, cursor) : [];
     }
-    if (tab !== 0) return [];
+    if (tab !== 0 && tab !== 3) return [];
     return live.map((a) => {
       const m = metadata[a.hex];
       return {
@@ -253,6 +254,7 @@
     sheet = t === 0 ? "hidden" : "full";
     compact = false;
     table = false;
+    if (scroller) scroller.scrollTop = 0;
     tab = t;
     resetFilters();
     if (push)
@@ -270,6 +272,7 @@
     }
   }
   function select(a: Aircraft) {
+    if (tab === 3) navigate(0, false);
     if (tab === 2) {
       openProfile(a.hex);
       return;
@@ -480,6 +483,7 @@
       labels: labels ? "yes" : "no",
       scale: String(scale),
       external: external ? "yes" : "no",
+      reduceGlass: reduceGlass ? "yes" : "no",
       haptics: feedback.enabled ? "yes" : "no",
     }))
       localStorage.setItem("sky." + key, value);
@@ -487,6 +491,7 @@
   $effect(() => {
     const root = document.documentElement;
     root.classList.toggle("dark", dark);
+    root.classList.toggle("opaque", reduceGlass);
     root.dataset.palette = palette.name;
     root.style.setProperty("--md-sys-color-primary", accent);
     root.style.setProperty("--detail-color", palette.detail);
@@ -639,6 +644,8 @@
     };
   });
   async function focusSearch() {
+    if (tab === 3) navigate(0);
+    compact = false;
     if (phone.current) sheet = "full";
     await tick();
     search?.focus();
@@ -725,15 +732,30 @@
   let width = $state(
     Math.max(300, Math.min(520, Number(pref("width", "360")))),
   );
+  let scroller = $state<HTMLDivElement>();
+  let resizing = $state(false);
+  let statsWidth = $state(Number(pref("statsWidth", "0")));
+  const panelWidth = $derived(
+    tab === 3 ? Math.min(600, Math.max(420, statsWidth || width + 136)) : width,
+  );
+  function setWidth(value: number) {
+    if (tab === 3) {
+      statsWidth = Math.max(420, Math.min(600, value));
+      localStorage.setItem("sky.statsWidth", String(statsWidth));
+    } else {
+      width = Math.max(300, Math.min(520, value));
+      localStorage.setItem("sky.width", String(width));
+    }
+  }
   function resize(e: PointerEvent) {
     const target = e.currentTarget as HTMLElement;
     target.setPointerCapture(e.pointerId);
+    resizing = true;
   }
   function drag(e: PointerEvent) {
     if (!(e.currentTarget as HTMLElement).hasPointerCapture(e.pointerId))
       return;
-    width = Math.max(300, Math.min(520, innerWidth - 345, e.clientX - 20));
-    localStorage.setItem("sky.width", String(width));
+    setWidth(e.clientX - 20);
   }
 </script>
 
@@ -748,7 +770,7 @@
     <md-ripple></md-ripple>
     <img alt="" src="./sky-flight.svg" /><b>{config.name}</b>
   </button>
-  <nav aria-label="Main navigation">
+  <nav aria-label="Main navigation" style:--tab={tab}>
     {#each tabs as item, i}
       <button
         class={["", { active: tab === i }]}
@@ -783,564 +805,572 @@
   </div>
 </header>
 
-{#if tab === 3}
-  {#await import("./Stats.svelte") then mod}<mod.default {metric} />{/await}
-{:else}
-  <main
-    class={["workspace", { replaying: !!cursor }]}
-    bind:clientHeight={workspaceHeight}
-    data-sheet={sheet}
-    style:--covered={covered + "px"}
-    style:--player={player + "px"}
-    style:--peek={peek + "px"}
-    style:--wide={width + "px"}
-  >
-    <div class="mapWindow" inert={phone.current && expanded}>
-      {#await mapModule}
-        <md-linear-progress
-          class="mapProgress"
-          indeterminate
-          aria-label="Loading map"
-        ></md-linear-progress>
-      {:then mod}
-        <mod.default
-          bind:this={map}
-          planes={visible}
-          {paths}
-          {selection}
-          {select}
-          bind:follow
-          bind:labels
-          bind:base
-          {scale}
-          {dark}
-          {accent}
-          compact={sideHidden}
-          {covered}
-          center={config.center}
-          zoom={Number(params.get("zoom")) || config.zoom}
-          {overview}
-        />
-      {:catch}<p class="mapError">Map unavailable</p>{/await}
-    </div>
-    {#if !sideHidden}
-      <section
-        id="flight-panel"
-        class={["panel surface", { expanded }]}
-        inert={phone.current && sheet === "hidden"}
-      >
+<main
+  class={[
+    "workspace",
+    { replaying: !!cursor, statistics: tab === 3, resizing },
+  ]}
+  bind:clientHeight={workspaceHeight}
+  data-sheet={sheet}
+  style:--covered={covered + "px"}
+  style:--player={player + "px"}
+  style:--peek={peek + "px"}
+  style:--wide={panelWidth + "px"}
+>
+  <div class="mapWindow" inert={phone.current && expanded}>
+    {#await mapModule}
+      <md-linear-progress
+        class="mapProgress"
+        indeterminate
+        aria-label="Loading map"
+      ></md-linear-progress>
+    {:then mod}
+      <mod.default
+        bind:this={map}
+        planes={visible}
+        {paths}
+        {selection}
+        {select}
+        bind:follow
+        bind:labels
+        bind:base
+        {scale}
+        {dark}
+        {accent}
+        compact={sideHidden}
+        {covered}
+        center={config.center}
+        zoom={Number(params.get("zoom")) || config.zoom}
+        {overview}
+      />
+    {:catch}<p class="mapError">Map unavailable</p>{/await}
+  </div>
+  {#if !sideHidden || tab === 3}
+    <section
+      hidden={sideHidden}
+      id="flight-panel"
+      class={["panel surface", { expanded }]}
+      inert={phone.current && sheet === "hidden"}
+    >
+      <button
+        class="resizer"
+        aria-label={tab === 3
+          ? "Resize statistics panel"
+          : "Resize aircraft panel"}
+        data-tip="Resize panel"
+        onpointerdown={resize}
+        onpointermove={drag}
+        onlostpointercapture={() => (resizing = false)}
+        ondblclick={() => setWidth(tab === 3 ? width + 136 : 360)}
+        onkeydown={(e) => {
+          if (e.key === "ArrowLeft") setWidth(panelWidth - 20);
+          if (e.key === "ArrowRight") setWidth(panelWidth + 20);
+        }}
+      ></button>
+      <div class="sheet-bar">
         <button
-          class="resizer"
-          aria-label="Resize aircraft panel"
-          data-tip="Resize aircraft panel"
-          onpointerdown={resize}
-          onpointermove={drag}
-          ondblclick={() => (width = 360)}
-          onkeydown={(e) => {
-            if (e.key === "ArrowLeft") width = Math.max(300, width - 20);
-            if (e.key === "ArrowRight") width = Math.min(520, width + 20);
-          }}
-        ></button>
-        <div class="sheet-bar">
+          class="grip"
+          bind:this={grip}
+          aria-label={expanded ? "Show map" : "Expand panel"}
+          aria-expanded={expanded}
+          onclick={(e) => toggleSheet(e.detail === 0)}
+        >
+          {#if expanded}<Symbol name="expand_circle_down" size={20} />Show map
+          {:else}<span class="handle"></span>{/if}
+        </button>
+        {#if !expanded}
           <button
-            class="grip"
-            bind:this={grip}
-            aria-label={expanded ? "Show map" : "Expand panel"}
-            aria-expanded={expanded}
-            onclick={(e) => toggleSheet(e.detail === 0)}
+            class="hide-sheet"
+            bind:this={hideButton}
+            aria-label="Hide panel"
+            onclick={(e) => setSheet("hidden", e.detail === 0)}
           >
-            {#if expanded}<Symbol name="expand_circle_down" size={20} />Show map
-            {:else}<span class="handle"></span>{/if}
+            <Symbol name="expand_circle_down" size={22} />
           </button>
-          {#if !expanded}
-            <button
-              class="hide-sheet"
-              bind:this={hideButton}
-              aria-label="Hide panel"
-              onclick={(e) => setSheet("hidden", e.detail === 0)}
-            >
-              <Symbol name="expand_circle_down" size={22} />
-            </button>
-          {/if}
-        </div>
-        <div class={["scroll", { hasDetail: !!selected }]}>
-          {#if selected}
-            {#key selected.hex}
-              <Detail
-                a={selected}
-                points={tab === 0
-                  ? trails[selected.hex] || []
-                  : session
-                    ? paths[0]
-                    : buffer.filter(
-                        (p) => p.hex === selected?.hex && p.ts <= cursor,
-                      )}
-                {metric}
-                back={close}
-                bind:follow
-                bind:isolate
-                toggle={() => toggleSaved(selected!.hex)}
-                saved={saved.includes(selected.hex)}
-                {share}
-                photos={config.photos && external}
-                routes={config.routes && external}
-                live={tab === 0}
-                stale={tab === 0 && status !== "Connected"}
-                profile={() => openProfile(selected!.hex)}
-              />
-            {/key}
-            {#if session?.events?.length}<details>
-                <summary>Recorded events</summary>{#each session.events as e}<p>
-                    {clock(e.ts)} / {e.kind}
-                    {e.detail || ""}
-                  </p>{/each}
-              </details>{/if}
-          {:else if session}
-            <button class="text" onclick={close}>
-              <md-ripple></md-ripple><Symbol name="arrow_back" />History
-            </button>
-            <h1>{session.flight || session.hex}</h1>
-            <p>
-              {loadingTrack
-                ? "Loading track..."
-                : playError
-                  ? "Recording unavailable"
-                  : !session.positions
-                    ? "No position received"
-                    : "No observation at this time"}
-            </p>
-          {:else if profile}
-            <div class="flex items-center justify-between">
-              <button class="text" onclick={close}>
-                <md-ripple></md-ripple>
-                <Symbol name="arrow_back" />Directory
-              </button><button
-                aria-label="Copy link"
-                data-tip="Copy link"
-                onclick={share}
-              >
-                <md-ripple></md-ripple>
-                <Symbol name="share" />
-              </button><button
-                aria-label="Save aircraft"
-                data-tip="Save aircraft"
-                onclick={() => toggleSaved(profile!.hex)}
-              >
-                <md-ripple></md-ripple>
-                <Symbol name="star" filled={saved.includes(profile.hex)} />
-              </button>
-            </div>
-            <AircraftImage a={profile} photos={config.photos && external} />
-            <h1>{profile.reg || profile.hex.toUpperCase()}</h1>
-            <p>{profile.model || profile.type} / {profile.hex.toUpperCase()}</p>
-            <p>
-              {[profile.operator, country(profile.hex)]
-                .filter(Boolean)
-                .join(" / ")}
-            </p>
-            <div class="metrics">
-              {#each [["Sightings", profile.sightings], ["Longest session", fmt(profile.longest) + " s"], ["Highest altitude", alt(profile.highest, metric)], ["Fastest speed", speed(profile.fastest, metric)]] as pair}<div>
-                  <small>{pair[0]}</small><strong>{pair[1]}</strong>
-                </div>{/each}
-            </div>
-            <p>First seen {clock(profile.first, true)}</p>
-            <p>Last seen {clock(profile.last, true)}</p>
-            <h3>Sessions per active day</h3>
-            <div class="bars mini">
-              {#each [...(profile.frequency || [])].reverse() as d}<div
-                  title={new Date(d.ts * 1000).toISOString().slice(0, 10) +
-                    " / " +
-                    d.count}
-                  style:height={(100 * d.count) /
-                    Math.max(...profile.frequency!.map((x) => x.count)) +
-                    "%"}
-                ></div>{/each}
-            </div>
-            <h2>Sightings</h2>
-          {:else}
-            <div class="panelHeading">
-              <h1>
-                {["Live aircraft", "Flight history", "Aircraft directory"][tab]}
-              </h1>
-              {#if tab === 0}<span class="count">{visible.length}</span><button
-                  class="ml-auto"
-                  aria-label="Aircraft table"
-                  data-tip="Aircraft table"
-                  onclick={() => (table = true)}
-                >
-                  <md-ripple></md-ripple>
-                  <Symbol name="table_rows" />
-                </button>{/if}
-            </div>
-            <div class="search-row">
-              <div class="search">
-                <Symbol name="search" /><input
-                  type="search"
-                  aria-label="Search aircraft"
-                  bind:this={search}
-                  bind:value={query}
-                  placeholder={tab === 2 ? "Search aircraft" : "Search flights"}
-                  onfocus={() => (sheet = "full")}
-                />{#if !query}<kbd>/</kbd>{/if}
-              </div>
-              {#if tab === 0}<button
-                  class={[
-                    "soft",
-                    {
-                      active:
-                        filters ||
-                        military ||
-                        minimum != null ||
-                        maximum != null ||
-                        !!source ||
-                        !!squawk,
-                    },
-                  ]}
-                  aria-label="Filters"
-                  data-tip="Filters"
-                  aria-expanded={filters}
-                  onclick={() => {
-                    filters = !filters;
-                    sheet = "full";
-                  }}
-                >
-                  <md-ripple></md-ripple>
-                  <Symbol name="tune" filled={filters} />
-                </button>{/if}
-            </div>
-            {#if tab === 0}
-              {#if filters}<div class="filters">
-                  <div class="flex gap-2">
-                    <md-outlined-text-field
-                      type="number"
-                      label="Min ft"
-                      aria-label="Minimum altitude in feet"
-                      value={String(minimum ?? "")}
-                      oninput={(e: Event) => (minimum = altitudeValue(e))}
-                    ></md-outlined-text-field><md-outlined-text-field
-                      type="number"
-                      label="Max ft"
-                      aria-label="Maximum altitude in feet"
-                      value={String(maximum ?? "")}
-                      oninput={(e: Event) => (maximum = altitudeValue(e))}
-                    ></md-outlined-text-field>
-                  </div>
-                  <div class="flex gap-2">
-                    <Choice
-                      label="Source"
-                      bind:value={source}
-                      options={[
-                        ["", "All"],
-                        ["adsb", "ADS-B"],
-                        ["mlat", "MLAT"],
-                        ["tisb", "TIS-B"],
-                        ["modeS", "Mode S"],
-                      ]}
-                    />
-                    <md-outlined-text-field
-                      label="Squawk"
-                      aria-label="Squawk"
-                      inputmode="numeric"
-                      maxlength={4}
-                      value={squawk}
-                      oninput={(e: Event) => (squawk = filterValue(e))}
-                    ></md-outlined-text-field>
-                  </div>
-                  <Toggle box label="Military only" bind:checked={military} />
-                  <Toggle box label="Select multiple" bind:checked={multi} />
-                  <Toggle
-                    box
-                    label="Show all trails"
-                    bind:checked={allTracks}
-                  />
-                  <button class="link" onclick={resetFilters}>
-                    <md-ripple></md-ripple>
-                    Clear filters
-                  </button>
-                </div>{/if}
-              <div class="chips" role="group" aria-label="Aircraft list">
-                <!-- Material Web delegates keyboard interaction to its internal native button. -->
-                <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-                <md-filter-chip
-                  label="All aircraft"
-                  selected={!savedOnly}
-                  onclick={(e: MouseEvent) => {
-                    if (!savedOnly) e.preventDefault();
-                    savedOnly = false;
-                  }}
-                ></md-filter-chip>
-                <!-- Material Web delegates keyboard interaction to its internal native button. -->
-                <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-                <md-filter-chip
-                  label="Saved"
-                  selected={savedOnly}
-                  onclick={(e: MouseEvent) => {
-                    if (savedOnly) e.preventDefault();
-                    savedOnly = true;
-                  }}
-                >
-                  <span slot="icon"><Symbol name="star" size={18} /></span>
-                </md-filter-chip>
-              </div>
-              {#if status === "Disconnected" || status === "Delayed"}<p
-                  role="alert"
-                  class="alert"
-                >
-                  Waiting for fresh receiver data. Last update {lastUpdate
-                    ? clock(lastUpdate)
-                    : "unavailable"}.
-                </p>{/if}
-              {#if selection.length}<button
-                  class="link"
-                  onclick={clearSelection}
-                >
-                  <md-ripple></md-ripple>
-                  Clear selection ({selection.length})
-                </button>{/if}
-              {#each visible.slice(0, shown) as a (a.hex)}
-                <AircraftTile
-                  {a}
-                  kind="live"
-                  photos={tilePhotos}
-                  open={() => select(a)}
-                  title={a.flight || a.hex.toUpperCase()}
-                  subtitle={[a.reg || a.hex.toUpperCase(), a.type]
-                    .filter(Boolean)
-                    .join(" ")}
-                  primary={alt(a.alt, metric)}
-                  secondary={speed(a.gs, metric)}
-                />
-              {:else}
-                <div class="empty">
-                  <div class="radar"><Symbol name="radar" size={26} /></div>
-                  {#if !live.length && !savedOnly && !query}<h2>
-                      {status === "Connected"
-                        ? "All quiet right now"
-                        : "Waiting for aircraft"}
-                    </h2>
-                    <p>
-                      {status === "Connected"
-                        ? "New flights will appear here as soon as the receiver picks them up."
-                        : "Checking your local receiver."}
-                    </p>
-                  {:else}<h2>
-                      {savedOnly ? "No saved aircraft in range" : "No matches"}
-                    </h2>
-                    <button class="link" onclick={resetFilters}>
-                      <md-ripple></md-ripple>
-                      Show all aircraft
-                    </button>{/if}
-                </div>
-              {/each}
-              {#if shown < visible.length}<button
-                  class="soft w-full"
-                  onclick={() => (shown += 60)}
-                >
-                  <md-ripple></md-ripple>
-                  Show more aircraft
-                </button>{/if}
-              {#if savedOnly}{#each saved as code (code)}
-                  <AircraftTile
-                    a={{ hex: code, ts: 0 }}
-                    kind="saved"
-                    photos={tilePhotos}
-                    open={() => openProfile(code)}
-                    title={code.toUpperCase()}
-                    subtitle="Saved aircraft"
-                    primary=""
-                    secondary=""
-                  />
-                {/each}{/if}
-              <div class="sectionBar">
-                <h2><Symbol name="history" />Recent flights</h2>
-                <button class="link" onclick={() => navigate(1)}>
-                  <md-ripple></md-ripple>
-                  View all
-                </button>
-              </div>
-              {#each recent
-                .filter((f) => matches(f, query))
-                .slice(0, 5) as f (f.id)}{@render flightRow(f)}{:else}<p>
-                  {archive === "offline"
-                    ? "Archive unavailable"
-                    : "No recent recordings"}
+        {/if}
+      </div>
+      <div bind:this={scroller} class={["scroll", { hasDetail: !!selected }]}>
+        {#if tab === 3}
+          {#await import("./Stats.svelte")}
+            <md-linear-progress indeterminate aria-label="Opening statistics"
+            ></md-linear-progress>
+          {:then mod}
+            <mod.default {metric} />
+          {:catch}
+            <p role="alert">Statistics could not load. Refresh to try again.</p>
+          {/await}
+        {:else if selected}
+          {#key selected.hex}
+            <Detail
+              a={selected}
+              points={tab === 0
+                ? trails[selected.hex] || []
+                : session
+                  ? paths[0]
+                  : buffer.filter(
+                      (p) => p.hex === selected?.hex && p.ts <= cursor,
+                    )}
+              {metric}
+              back={close}
+              bind:follow
+              bind:isolate
+              toggle={() => toggleSaved(selected!.hex)}
+              saved={saved.includes(selected.hex)}
+              {share}
+              photos={config.photos && external}
+              routes={config.routes && external}
+              live={tab === 0}
+              stale={tab === 0 && status !== "Connected"}
+              profile={() => openProfile(selected!.hex)}
+            />
+          {/key}
+          {#if session?.events?.length}<details>
+              <summary>Recorded events</summary>{#each session.events as e}<p>
+                  {clock(e.ts)} / {e.kind}
+                  {e.detail || ""}
                 </p>{/each}
-            {:else if tab === 1}
-              <div class="dateRange">
-                <label>
-                  From<input type="datetime-local" bind:value={start} />
-                </label>
-                <label>
-                  Until<input type="datetime-local" bind:value={end} />
-                </label>
-              </div>
+            </details>{/if}
+        {:else if session}
+          <button class="text" onclick={close}>
+            <md-ripple></md-ripple><Symbol name="arrow_back" />History
+          </button>
+          <h1>{session.flight || session.hex}</h1>
+          <p>
+            {loadingTrack
+              ? "Loading track..."
+              : playError
+                ? "Recording unavailable"
+                : !session.positions
+                  ? "No position received"
+                  : "No observation at this time"}
+          </p>
+        {:else if profile}
+          <div class="flex items-center justify-between">
+            <button class="text" onclick={close}>
+              <md-ripple></md-ripple>
+              <Symbol name="arrow_back" />Directory
+            </button><button
+              aria-label="Copy link"
+              data-tip="Copy link"
+              onclick={share}
+            >
+              <md-ripple></md-ripple>
+              <Symbol name="share" />
+            </button><button
+              aria-label="Save aircraft"
+              data-tip="Save aircraft"
+              onclick={() => toggleSaved(profile!.hex)}
+            >
+              <md-ripple></md-ripple>
+              <Symbol name="star" filled={saved.includes(profile.hex)} />
+            </button>
+          </div>
+          <AircraftImage a={profile} photos={config.photos && external} />
+          <h1>{profile.reg || profile.hex.toUpperCase()}</h1>
+          <p>{profile.model || profile.type} / {profile.hex.toUpperCase()}</p>
+          <p>
+            {[profile.operator, country(profile.hex)]
+              .filter(Boolean)
+              .join(" / ")}
+          </p>
+          <div class="metrics">
+            {#each [["Sightings", profile.sightings], ["Longest session", fmt(profile.longest) + " s"], ["Highest altitude", alt(profile.highest, metric)], ["Fastest speed", speed(profile.fastest, metric)]] as pair}<div>
+                <small>{pair[0]}</small><strong>{pair[1]}</strong>
+              </div>{/each}
+          </div>
+          <p>First seen {clock(profile.first, true)}</p>
+          <p>Last seen {clock(profile.last, true)}</p>
+          <h3>Sessions per active day</h3>
+          <div class="bars mini">
+            {#each [...(profile.frequency || [])].reverse() as d}<div
+                title={new Date(d.ts * 1000).toISOString().slice(0, 10) +
+                  " / " +
+                  d.count}
+                style:height={(100 * d.count) /
+                  Math.max(...profile.frequency!.map((x) => x.count)) +
+                  "%"}
+              ></div>{/each}
+          </div>
+          <h2>Sightings</h2>
+        {:else}
+          <div class="panelHeading">
+            <h1>
+              {["Live aircraft", "Flight history", "Aircraft directory"][tab]}
+            </h1>
+            {#if tab === 0}<span class="count">{visible.length}</span><button
+                class="ml-auto"
+                aria-label="Aircraft table"
+                data-tip="Aircraft table"
+                onclick={() => (table = true)}
+              >
+                <md-ripple></md-ripple>
+                <Symbol name="table_rows" />
+              </button>{/if}
+          </div>
+          <div class="search-row">
+            <div class="search">
+              <Symbol name="search" /><input
+                type="search"
+                aria-label="Search aircraft"
+                bind:this={search}
+                bind:value={query}
+                placeholder={tab === 2 ? "Search aircraft" : "Search flights"}
+                onfocus={() => (sheet = "full")}
+              />{#if !query}<kbd>/</kbd>{/if}
+            </div>
+            {#if tab === 0}<button
+                class={[
+                  "soft",
+                  {
+                    active:
+                      filters ||
+                      military ||
+                      minimum != null ||
+                      maximum != null ||
+                      !!source ||
+                      !!squawk,
+                  },
+                ]}
+                aria-label="Filters"
+                data-tip="Filters"
+                aria-expanded={filters}
+                onclick={() => {
+                  filters = !filters;
+                  sheet = "full";
+                }}
+              >
+                <md-ripple></md-ripple>
+                <Symbol name="tune" filled={filters} />
+              </button>{/if}
+          </div>
+          {#if tab === 0}
+            {#if filters}<div class="filters">
+                <div class="flex gap-2">
+                  <md-outlined-text-field
+                    type="number"
+                    label="Min ft"
+                    aria-label="Minimum altitude in feet"
+                    value={String(minimum ?? "")}
+                    oninput={(e: Event) => (minimum = altitudeValue(e))}
+                  ></md-outlined-text-field><md-outlined-text-field
+                    type="number"
+                    label="Max ft"
+                    aria-label="Maximum altitude in feet"
+                    value={String(maximum ?? "")}
+                    oninput={(e: Event) => (maximum = altitudeValue(e))}
+                  ></md-outlined-text-field>
+                </div>
+                <div class="flex gap-2">
+                  <Choice
+                    label="Source"
+                    bind:value={source}
+                    options={[
+                      ["", "All"],
+                      ["adsb", "ADS-B"],
+                      ["mlat", "MLAT"],
+                      ["tisb", "TIS-B"],
+                      ["modeS", "Mode S"],
+                    ]}
+                  />
+                  <md-outlined-text-field
+                    label="Squawk"
+                    aria-label="Squawk"
+                    inputmode="numeric"
+                    maxlength={4}
+                    value={squawk}
+                    oninput={(e: Event) => (squawk = filterValue(e))}
+                  ></md-outlined-text-field>
+                </div>
+                <Toggle box label="Military only" bind:checked={military} />
+                <Toggle box label="Select multiple" bind:checked={multi} />
+                <Toggle box label="Show all trails" bind:checked={allTracks} />
+                <button class="link" onclick={resetFilters}>
+                  <md-ripple></md-ripple>
+                  Clear filters
+                </button>
+              </div>{/if}
+            <div class="chips" role="group" aria-label="Aircraft list">
               <!-- Material Web delegates keyboard interaction to its internal native button. -->
               <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-              <md-filled-button class="w-full" onclick={() => playRange()}>
-                <span slot="icon">
-                  <Symbol name="play_arrow" filled size={18} />
-                </span>Replay {start || end ? "time range" : "last hour"}
-              </md-filled-button>
-              <h3>Recorded flights</h3>
-            {:else}
-              <p>Aircraft detected by this receiver, newest first.</p>
-            {/if}
-          {/if}
-
-          {#if (tab === 2 || tab === 1) && !session && !selected}
-            {#each list as f (f.id)}
-              {#if tab === 2 && !profile}
-                <AircraftTile
-                  a={f}
-                  kind="directory"
-                  photos={tilePhotos}
-                  open={() => openProfile(f.hex)}
-                  title={f.reg || f.hex.toUpperCase()}
-                  subtitle={(f.type || "Unknown type") +
-                    " / " +
-                    f.hex.toUpperCase()}
-                  primary={String(f.sightings)}
-                  secondary={f.sightings === 1 ? "Session" : "Sessions"}
-                />
-              {:else}{@render flightRow(f)}{/if}
-            {:else}
-              {#if !loading && !failure}<div class="empty">
-                  <Symbol name="search" />
-                  <h2>No matching records</h2>
-                </div>{/if}
-            {/each}
-            {#if failure}<button class="link" onclick={() => loadPage()}>
+              <md-filter-chip
+                label="All aircraft"
+                selected={!savedOnly}
+                onclick={(e: MouseEvent) => {
+                  if (!savedOnly) e.preventDefault();
+                  savedOnly = false;
+                }}
+              ></md-filter-chip>
+              <!-- Material Web delegates keyboard interaction to its internal native button. -->
+              <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+              <md-filter-chip
+                label="Saved"
+                selected={savedOnly}
+                onclick={(e: MouseEvent) => {
+                  if (savedOnly) e.preventDefault();
+                  savedOnly = true;
+                }}
+              >
+                <span slot="icon"><Symbol name="star" size={18} /></span>
+              </md-filter-chip>
+            </div>
+            {#if status === "Disconnected" || status === "Delayed"}<p
+                role="alert"
+                class="alert"
+              >
+                Waiting for fresh receiver data. Last update {lastUpdate
+                  ? clock(lastUpdate)
+                  : "unavailable"}.
+              </p>{/if}
+            {#if selection.length}<button class="link" onclick={clearSelection}>
                 <md-ripple></md-ripple>
-                Archive unavailable. Retry
-              </button>
-            {:else if loading}<md-linear-progress
-                indeterminate
-                aria-label="Loading archive"
-              ></md-linear-progress>
-            {:else if more}<button
+                Clear selection ({selection.length})
+              </button>{/if}
+            {#each visible.slice(0, shown) as a (a.hex)}
+              <AircraftTile
+                {a}
+                kind="live"
+                photos={tilePhotos}
+                open={() => select(a)}
+                title={a.flight || a.hex.toUpperCase()}
+                subtitle={[a.reg || a.hex.toUpperCase(), a.type]
+                  .filter(Boolean)
+                  .join(" ")}
+                primary={alt(a.alt, metric)}
+                secondary={speed(a.gs, metric)}
+              />
+            {:else}
+              <div class="empty">
+                <div class="radar"><Symbol name="radar" size={26} /></div>
+                {#if !live.length && !savedOnly && !query}<h2>
+                    {status === "Connected"
+                      ? "All quiet right now"
+                      : "Waiting for aircraft"}
+                  </h2>
+                  <p>
+                    {status === "Connected"
+                      ? "New flights will appear here as soon as the receiver picks them up."
+                      : "Checking your local receiver."}
+                  </p>
+                {:else}<h2>
+                    {savedOnly ? "No saved aircraft in range" : "No matches"}
+                  </h2>
+                  <button class="link" onclick={resetFilters}>
+                    <md-ripple></md-ripple>
+                    Show all aircraft
+                  </button>{/if}
+              </div>
+            {/each}
+            {#if shown < visible.length}<button
                 class="soft w-full"
-                onclick={() => loadPage(true)}
+                onclick={() => (shown += 60)}
               >
                 <md-ripple></md-ripple>
-                Load more
+                Show more aircraft
               </button>{/if}
+            {#if savedOnly}{#each saved as code (code)}
+                <AircraftTile
+                  a={{ hex: code, ts: 0 }}
+                  kind="saved"
+                  photos={tilePhotos}
+                  open={() => openProfile(code)}
+                  title={code.toUpperCase()}
+                  subtitle="Saved aircraft"
+                  primary=""
+                  secondary=""
+                />
+              {/each}{/if}
+            <div class="sectionBar">
+              <h2><Symbol name="history" />Recent flights</h2>
+              <button class="link" onclick={() => navigate(1)}>
+                <md-ripple></md-ripple>
+                View all
+              </button>
+            </div>
+            {#each recent
+              .filter((f) => matches(f, query))
+              .slice(0, 5) as f (f.id)}{@render flightRow(f)}{:else}<p>
+                {archive === "offline"
+                  ? "Archive unavailable"
+                  : "No recent recordings"}
+              </p>{/each}
+          {:else if tab === 1}
+            <div class="dateRange">
+              <label>
+                From<input type="datetime-local" bind:value={start} />
+              </label>
+              <label>
+                Until<input type="datetime-local" bind:value={end} />
+              </label>
+            </div>
+            <!-- Material Web delegates keyboard interaction to its internal native button. -->
+            <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+            <md-filled-button class="w-full" onclick={() => playRange()}>
+              <span slot="icon">
+                <Symbol name="play_arrow" filled size={18} />
+              </span>Replay {start || end ? "time range" : "last hour"}
+            </md-filled-button>
+            <h3>Recorded flights</h3>
+          {:else}
+            <p>Aircraft detected by this receiver, newest first.</p>
           {/if}
-        </div>
-      </section>
-    {/if}
-    <button
-      class="show-sheet surface"
-      bind:this={opener}
-      aria-label="Show panel"
-      aria-controls="flight-panel"
-      aria-expanded="false"
-      onclick={(e) => toggleSheet(e.detail === 0)}
-    >
-      <md-ripple></md-ripple>
-      {#if cursor}
-        <Symbol name={playing ? "play_arrow" : "history"} size={20} />
-        Playback {clock(cursor)}
-      {:else if selected}
-        <Symbol name="flight" size={20} />{selected.flight ||
-          selected.reg ||
-          selected.hex.toUpperCase()}
-      {:else if tab === 0}
-        Live aircraft <span class="badge">{visible.length}</span>
-      {:else}
-        {tab === 1 ? "Flight history" : "Aircraft directory"}
-      {/if}
-      <Symbol name="chevron_right" size={20} style="transform:rotate(-90deg)" />
-    </button>
-    <button
-      aria-label="Toggle side panel"
-      data-tip="Toggle side panel"
-      class={["surface collapseBtn", { closed: compact }]}
-      onclick={() => (compact = !compact)}
-    >
-      <md-ripple></md-ripple>
-      {#if compact}<Symbol name="left_panel_open" />{:else}<Symbol
-          name="chevron_left"
-        />{/if}
-    </button>
+        {/if}
+
+        {#if (tab === 2 || tab === 1) && !session && !selected}
+          {#each list as f (f.id)}
+            {#if tab === 2 && !profile}
+              <AircraftTile
+                a={f}
+                kind="directory"
+                photos={tilePhotos}
+                open={() => openProfile(f.hex)}
+                title={f.reg || f.hex.toUpperCase()}
+                subtitle={(f.type || "Unknown type") +
+                  " / " +
+                  f.hex.toUpperCase()}
+                primary={String(f.sightings)}
+                secondary={f.sightings === 1 ? "Session" : "Sessions"}
+              />
+            {:else}{@render flightRow(f)}{/if}
+          {:else}
+            {#if !loading && !failure}<div class="empty">
+                <Symbol name="search" />
+                <h2>No matching records</h2>
+              </div>{/if}
+          {/each}
+          {#if failure}<button class="link" onclick={() => loadPage()}>
+              <md-ripple></md-ripple>
+              Archive unavailable. Retry
+            </button>
+          {:else if loading}<md-linear-progress
+              indeterminate
+              aria-label="Loading archive"
+            ></md-linear-progress>
+          {:else if more}<button
+              class="soft w-full"
+              onclick={() => loadPage(true)}
+            >
+              <md-ripple></md-ripple>
+              Load more
+            </button>{/if}
+        {/if}
+      </div>
+    </section>
+  {/if}
+  <button
+    class="show-sheet surface"
+    bind:this={opener}
+    aria-label="Show panel"
+    aria-controls="flight-panel"
+    aria-expanded="false"
+    onclick={(e) => toggleSheet(e.detail === 0)}
+  >
+    <md-ripple></md-ripple>
     {#if cursor}
-      <div
-        class="timeline surface"
-        bind:offsetHeight={playerHeight}
-        inert={phone.current && sheet === "hidden"}
-      >
-        <div class="flex justify-between items-center gap-2">
-          <span class="badge recorded">Playback</span>
-          <b>{clock(cursor, true)}</b>
-          <button class="link" onclick={() => navigate(0)}>
-            <md-ripple></md-ripple>Return live
-          </button>
-        </div>
-        <Slider
-          label="Replay time"
-          min={minTime}
-          max={maxTime}
-          bind:value={cursor}
-        />
-        <div class="playback-actions">
-          <button
-            aria-label={playing ? "Pause" : "Play"}
-            data-tip={playing ? "Pause" : "Play"}
-            class="primary"
-            disabled={loadingTrack || playError}
-            onclick={play}
-          >
-            <md-ripple></md-ripple>
-            {#if playing}<Symbol name="pause" />{:else}<Symbol
-                name="play_arrow"
-              />{/if}
-          </button>
-          <select aria-label="Replay speed" bind:value={rate}>
-            {#each [1, 5, 10, 60] as n}<option value={n}>{n}x</option>{/each}
-          </select>
-          <small>
-            {playError
-              ? "Unavailable"
-              : loadingTrack
-                ? "Loading"
-                : !session &&
-                    gaps.some((g) => g.start < cursor && cursor < g.end)
-                  ? "Recording gap"
-                  : !current.length
-                    ? "No observations"
-                    : current.length + " aircraft"}
-          </small>
-          <button
-            aria-label="Next observation"
-            data-tip="Next observation"
-            onclick={skip}
-          >
-            <md-ripple></md-ripple>
-            <Symbol name="chevron_right" />
-          </button>
-          <button
-            aria-label="Copy replay link"
-            data-tip="Copy replay link"
-            onclick={share}
-          >
-            <md-ripple></md-ripple><Symbol name="share" />
-          </button>
-        </div>
-      </div>
+      <Symbol name={playing ? "play_arrow" : "history"} size={20} />
+      Playback {clock(cursor)}
+    {:else if selected}
+      <Symbol name="flight" size={20} />{selected.flight ||
+        selected.reg ||
+        selected.hex.toUpperCase()}
+    {:else if tab === 0}
+      Live aircraft <span class="badge">{visible.length}</span>
     {:else}
-      <div class="legend surface">
-        <span>Altitude ({metric ? "m" : "ft"})</span>
-        <div>
-          <div class="ramp"></div>
-          <div class="flex justify-between">
-            <small>0</small><small>{metric ? "6k" : "20k"}</small><small>
-              {metric ? "12k+" : "40k+"}
-            </small>
-          </div>
+      {tab === 1
+        ? "Flight history"
+        : tab === 3
+          ? "Statistics"
+          : "Aircraft directory"}
+    {/if}
+    <Symbol name="chevron_right" size={20} style="transform:rotate(-90deg)" />
+  </button>
+  <button
+    aria-label="Toggle side panel"
+    data-tip="Toggle side panel"
+    class={["surface collapseBtn", { closed: compact }]}
+    onclick={() => (compact = !compact)}
+  >
+    <md-ripple></md-ripple>
+    {#if compact}<Symbol name="left_panel_open" />{:else}<Symbol
+        name="chevron_left"
+      />{/if}
+  </button>
+  {#if cursor}
+    <div
+      class="timeline surface"
+      bind:offsetHeight={playerHeight}
+      inert={phone.current && sheet === "hidden"}
+    >
+      <div class="flex justify-between items-center gap-2">
+        <span class="badge recorded">Playback</span>
+        <b>{clock(cursor, true)}</b>
+        <button class="link" onclick={() => navigate(0)}>
+          <md-ripple></md-ripple>Return live
+        </button>
+      </div>
+      <Slider
+        label="Replay time"
+        min={minTime}
+        max={maxTime}
+        bind:value={cursor}
+      />
+      <div class="playback-actions">
+        <button
+          aria-label={playing ? "Pause" : "Play"}
+          data-tip={playing ? "Pause" : "Play"}
+          class="primary"
+          disabled={loadingTrack || playError}
+          onclick={play}
+        >
+          <md-ripple></md-ripple>
+          {#if playing}<Symbol name="pause" />{:else}<Symbol
+              name="play_arrow"
+            />{/if}
+        </button>
+        <select aria-label="Replay speed" bind:value={rate}>
+          {#each [1, 5, 10, 60] as n}<option value={n}>{n}x</option>{/each}
+        </select>
+        <small>
+          {playError
+            ? "Unavailable"
+            : loadingTrack
+              ? "Loading"
+              : !session && gaps.some((g) => g.start < cursor && cursor < g.end)
+                ? "Recording gap"
+                : !current.length
+                  ? "No observations"
+                  : current.length + " aircraft"}
+        </small>
+        <button
+          aria-label="Next observation"
+          data-tip="Next observation"
+          onclick={skip}
+        >
+          <md-ripple></md-ripple>
+          <Symbol name="chevron_right" />
+        </button>
+        <button
+          aria-label="Copy replay link"
+          data-tip="Copy replay link"
+          onclick={share}
+        >
+          <md-ripple></md-ripple><Symbol name="share" />
+        </button>
+      </div>
+    </div>
+  {:else}
+    <div class="legend surface">
+      <span>Altitude ({metric ? "m" : "ft"})</span>
+      <div>
+        <div class="ramp"></div>
+        <div class="flex justify-between">
+          <small>0</small><small>{metric ? "6k" : "20k"}</small><small>
+            {metric ? "12k+" : "40k+"}
+          </small>
         </div>
       </div>
-    {/if}
-  </main>
-{/if}
+    </div>
+  {/if}
+</main>
 {#snippet flightRow(f: Flight)}
   <AircraftTile
     a={f}
@@ -1396,6 +1426,7 @@
           bind:value={scale}
         />
       </div>
+      <Toggle label="Reduce transparency" bind:checked={reduceGlass} />
       <Toggle label="Flight labels" bind:checked={labels} />
       {#if hasHaptics}
         <Toggle

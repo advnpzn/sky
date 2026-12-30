@@ -47,6 +47,7 @@
       api<Sample[]>("statistics/receiver" + query, ctl.signal),
     ])
       .then(([s, t, r]) => {
+        if (ctl.signal.aborted) return;
         summary = s;
         traffic = t.reverse();
         samples = r;
@@ -73,69 +74,108 @@
       peak: peakByDay.get(first + i * 86400),
     }));
   });
-  let peak = $derived(Math.max(1, ...traffic.map((t) => t.peak)));
+  const maximum = $derived(Math.max(0, ...traffic.map((t) => t.peak)));
+  const peak = $derived(Math.max(1, maximum));
+  const stamp = new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const dayStamp = new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+  // Keep narrow plots readable for long periods by preserving each bin's peak.
+  let bars = $derived.by(() => {
+    const count = Math.min(72, traffic.length);
+    return Array.from({ length: count }, (_, i) => {
+      const group = traffic.slice(
+        Math.floor((i * traffic.length) / count),
+        Math.floor(((i + 1) * traffic.length) / count),
+      );
+      return group.reduce((a, b) => (a.peak >= b.peak ? a : b));
+    });
+  });
 </script>
 
-<main class="stats">
-  <div class="max-w-5xl mx-auto">
-    <div class="flex justify-between items-center flex-wrap gap-2">
-      <h1>Receiver statistics</h1>
-      <Segmented
-        label="Statistics period"
-        bind:value={days}
-        options={[
-          [1, "Day"],
-          [7, "Week"],
-          [30, "Month"],
-          [365, "Year"],
-          [100000, "All time"],
-          [0, "Custom"],
-        ]}
-      />
-      {#if !days}<label>
+<div class="stats">
+  <div class="stats-head">
+    <h1>Receiver statistics</h1>
+    <Segmented
+      label="Statistics period"
+      bind:value={days}
+      options={[
+        [1, "Day"],
+        [7, "Week"],
+        [30, "Month"],
+        [365, "Year"],
+        [100000, "All time"],
+        [0, "Custom"],
+      ]}
+    />
+    {#if !days}<div class="stats-dates">
+        <label>
           From<input type="date" bind:value={from} />
         </label><label>
           Through<input type="date" bind:value={until} />
-        </label>{/if}
+        </label>
+      </div>{/if}
+  </div>
+  {#if error}<p class="alert" role="alert">
+      Statistics unavailable. Try another date range.
+    </p>{:else if summary}
+    <div class="statCards">
+      {#each [["Flight sessions", fmt(summary.sessions), "flight_takeoff"], ["Unique aircraft", fmt(summary.aircraft), "flight"], ["Highest altitude", alt(summary.highest, metric), "altitude"], ["Top speed", speed(summary.fastest, metric), "speed"]] as const as pair}
+        <section>
+          <p><Symbol name={pair[2]} size={17} /> {pair[0]}</p>
+          <strong>{pair[1]}</strong>
+        </section>{/each}
     </div>
-    {#if error}<p>
-        Statistics unavailable. Try another date range.
-      </p>{:else if summary}
-      <div class="statCards">
-        {#each [["Flight sessions", fmt(summary.sessions)], ["Unique aircraft", fmt(summary.aircraft)], ["Highest altitude", alt(summary.highest, metric)], ["Top speed", speed(summary.fastest, metric)]] as pair}
-          <section>
-            <p>{pair[0]}</p>
-            <strong>{pair[1]}</strong>
-          </section>{/each}
+    <section>
+      <div class="peak-title">
+        <h2><Symbol name="bar_chart" size={20} />Peak traffic</h2>
+        {#if traffic.length}<span class="badge">{maximum} aircraft</span>{/if}
       </div>
-      <section>
-        <h2><Symbol name="bar_chart" />Peak aircraft in reception</h2>
-        <p>
-          Maximum simultaneous detections by {days
-            ? days <= 30
-              ? "hour"
-              : "day"
-            : "reporting interval"}
-        </p>
-        <div class="bars">
-          {#each traffic as t}<div
+      <p>
+        Most aircraft detected at once {days
+          ? days <= 30
+            ? "each hour"
+            : "each day"
+          : "per interval"}
+      </p>
+      {#if bars.length}<div class="bars">
+          {#each bars as t}<div
               title={clock(t.ts, true) + " / " + t.peak + " aircraft"}
               style:height={Math.max(2, (t.peak / peak) * 100) + "%"}
             ></div>{/each}
         </div>
-        {#if traffic.length}<small class="flex justify-between gap-4">
-            <span>{clock(traffic[0].ts, true)}</span><span class="text-right">
-              {clock(traffic.at(-1)!.ts, true)}
-            </span>
-          </small>{/if}
-      </section>
-      {#if daily.length > 1}
-        <section>
-          <h2>Daily activity</h2>
-          <p>
-            Peak aircraft per UTC day. Showing the most recent {daily.length} days
-            in range.
-          </p>
+        <small class="flex justify-between gap-4">
+          <span>{stamp.format(traffic[0].ts * 1000)}</span><span
+            class="text-right"
+          >
+            {stamp.format(traffic.at(-1)!.ts * 1000)}
+          </span>
+        </small>{:else}<p class="stats-empty">
+          No samples for this period
+        </p>{/if}
+    </section>
+    {#if daily.length > 1}
+      <section>
+        <h2>Daily activity</h2>
+        <p>Peak aircraft per day (UTC)</p>
+        {#if daily.length <= 7}
+          {#each daily as d}
+            <div class="day-peak">
+              <span>{dayStamp.format(new Date(d.label))}</span>
+              <div>
+                <i style:width={(100 * (d.peak ?? 0)) / peak + "%"}></i>
+              </div>
+              <b>{d.peak ?? "N/A"}</b>
+            </div>
+          {/each}
+        {:else}
           <div class="calendar">
             {#each daily as d}
               <span
@@ -149,58 +189,58 @@
             {/each}
           </div>
           <small>{daily[0].label} to {daily.at(-1)!.label}</small>
-        </section>
-      {/if}
-      <div class="grid sm:grid-cols-2 gap-x-4">
-        {#each ["types", "operators", "registrations", "altitudes"] as key}
-          <section>
-            <h2>
-              {key === "altitudes"
-                ? "Peak altitude bands (ft)"
-                : key === "types"
-                  ? "Aircraft types"
-                  : key === "registrations"
-                    ? "Registrations"
-                    : "Operators"}
-            </h2>
-            {#each summary[key as "types"] as r}<div class="rank">
-                <div
-                  style:width={(r.count / summary[key as "types"][0].count) *
-                    100 +
-                    "%"}
-                ></div>
-                <span>
-                  {r.name}{key === "altitudes" ? " to " + (+r.name + 4999) : ""}
-                </span><b>{r.count}</b>
-              </div>{:else}<p>No observations yet</p>{/each}
-          </section>
-        {/each}
-      </div>
-      <section>
-        <h2><Symbol name="cell_tower" />Receiver samples</h2>
-        <p>
-          Last hour in range. Recorded every 10 seconds. Network feeds omit
-          receiver signal and noise levels.
-        </p>
-        <div class="tableScroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Time</th><th>Messages/s</th><th>Signal dBFS</th><th>
-                  Noise dBFS
-                </th>
-              </tr>
-            </thead><tbody>
-              {#each samples as t}<tr>
-                  <td>{clock(t.ts)}</td><td>
-                    {t.messages?.toFixed(1) ?? "N/A"}
-                  </td><td>{t.signal ?? "N/A"}</td><td>{t.noise ?? "N/A"}</td>
-                </tr>{/each}
-            </tbody>
-          </table>
-        </div>
+        {/if}
       </section>
-    {:else}<md-linear-progress indeterminate aria-label="Loading statistics"
-      ></md-linear-progress>{/if}
-  </div>
-</main>
+    {/if}
+    <div class="rank-grid">
+      {#each ["types", "operators", "registrations", "altitudes"] as key}
+        <section>
+          <h2>
+            {key === "altitudes"
+              ? "Peak altitude bands (ft)"
+              : key === "types"
+                ? "Aircraft types"
+                : key === "registrations"
+                  ? "Registrations"
+                  : "Operators"}
+          </h2>
+          {#each summary[key as "types"] as r}<div class="rank">
+              <div
+                style:width={(r.count / summary[key as "types"][0].count) *
+                  100 +
+                  "%"}
+              ></div>
+              <span>
+                {r.name}{key === "altitudes" ? " to " + (+r.name + 4999) : ""}
+              </span><b>{r.count}</b>
+            </div>{:else}<p>No observations yet</p>{/each}
+        </section>
+      {/each}
+    </div>
+    <section>
+      <h2><Symbol name="cell_tower" />Receiver samples</h2>
+      <p>
+        Last hour in range. Recorded every 10 seconds. Network feeds omit
+        receiver signal and noise levels.
+      </p>
+      <div class="tableScroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th><th>Messages/s</th><th>Signal dBFS</th><th>
+                Noise dBFS
+              </th>
+            </tr>
+          </thead><tbody>
+            {#each samples as t}<tr>
+                <td>{clock(t.ts)}</td><td>
+                  {t.messages?.toFixed(1) ?? "N/A"}
+                </td><td>{t.signal ?? "N/A"}</td><td>{t.noise ?? "N/A"}</td>
+              </tr>{/each}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {:else}<md-linear-progress indeterminate aria-label="Loading statistics"
+    ></md-linear-progress>{/if}
+</div>

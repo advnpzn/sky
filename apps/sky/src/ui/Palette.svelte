@@ -68,7 +68,11 @@
     aspect-ratio: 1;
     border-radius: 50%;
     color: var(--md-sys-color-on-primary);
-    background: var(--sample);
+    background: linear-gradient(155deg, #fff4, transparent 60%), var(--sample);
+    box-shadow:
+      inset 0 1px 2px #fff9,
+      inset 0 -2px 4px #0002,
+      0 2px 6px var(--inset);
     transition: border-radius 180ms var(--ease);
     pointer-events: none;
   }

@@ -1,0 +1,741 @@
+/* Backdrop sampling stays on floating controls and panels. Content within a
+   panel uses translucent fills so long lists share a single blur. */
+:root {
+  --glass-color: color-mix(in srgb, var(--accent) 3%, white);
+  --veil: 50%;
+  --frost: blur(18px) saturate(170%);
+  --gleam: #ffffffed;
+  --edge: #ffffff7d;
+  --reflect: #ffffff50;
+  --depth: #18284425;
+  --inset: #2031540f;
+  --glaze: linear-gradient(
+    155deg,
+    var(--reflect),
+    transparent 40%,
+    transparent 70%,
+    var(--reflect)
+  );
+  --rim:
+    inset 0 1.25px 0 var(--gleam), inset 1px 0 0 var(--edge),
+    inset -1px 0 0 var(--edge), inset 0 -1px 0 var(--edge);
+  --lift:
+    var(--rim), inset 0 -3px 7px var(--inset), 0 7px 28px -6px var(--depth),
+    0 1px 4px var(--inset);
+  --fill: color-mix(in srgb, var(--glass-color) 56%, transparent);
+  --active-fill: color-mix(in srgb, var(--accent) 14%, var(--glass-color));
+  --button-ink: color-mix(in srgb, var(--accent) 85%, var(--ink));
+  --motion: 360ms cubic-bezier(0.22, 0.82, 0.22, 1);
+  --md-slider-active-track-height: 6px;
+  --md-slider-inactive-track-height: 6px;
+  --md-slider-handle-height: 26px;
+  --md-slider-handle-width: 26px;
+  --md-slider-handle-shape: 50%;
+  --md-slider-handle-color: var(--glass-color);
+  --md-slider-inactive-track-color: color-mix(
+    in srgb,
+    var(--sub) 17%,
+    transparent
+  );
+  --md-switch-track-height: 30px;
+  --md-switch-track-width: 50px;
+  --md-switch-track-outline-width: 0;
+  --md-switch-handle-width: 24px;
+  --md-switch-handle-height: 24px;
+  --md-switch-selected-handle-width: 24px;
+  --md-switch-selected-handle-height: 24px;
+  --md-switch-handle-color: white;
+  --md-switch-selected-handle-color: white;
+  --md-switch-track-color: color-mix(in srgb, var(--sub) 32%, transparent);
+  --md-menu-container-shape: 22px;
+  --md-outlined-select-text-field-container-shape: 18px;
+  --md-outlined-text-field-container-shape: 18px;
+  --md-outlined-select-text-field-outline-color: transparent;
+  --md-outlined-text-field-outline-color: transparent;
+  --md-filter-chip-container-shape: 100px;
+  --md-filter-chip-outline-width: 0;
+  --md-filter-chip-selected-container-color: var(--active-fill);
+  --md-filter-chip-selected-label-text-color: var(--button-ink);
+  --md-filter-chip-selected-leading-icon-color: var(--button-ink);
+  --md-filled-tonal-button-container-color: transparent;
+  --md-filled-tonal-button-label-text-color: var(--button-ink);
+  --md-filled-tonal-button-icon-color: var(--button-ink);
+}
+:root.dark {
+  --glass-color: color-mix(in srgb, var(--accent) 7%, #12151b);
+  --veil: 66%;
+  --gleam: #ffffff48;
+  --edge: #ffffff24;
+  --reflect: #ffffff10;
+  --depth: #0007;
+  --inset: #0002;
+  --fill: #ffffff0f;
+  --active-fill: color-mix(in srgb, var(--accent) 21%, var(--glass-color));
+  --button-ink: color-mix(in srgb, var(--accent) 75%, white);
+  --md-slider-handle-color: white;
+}
+:root.opaque {
+  --veil: 100%;
+  --frost: none;
+}
+@media (prefers-reduced-transparency: reduce),
+  (prefers-contrast: more),
+  (forced-colors: active) {
+  :root {
+    --veil: 100%;
+    --frost: none;
+  }
+}
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  :root {
+    --veil: 100%;
+  }
+}
+#app {
+  height: 100dvh;
+  overflow: clip;
+  background: linear-gradient(
+    132deg,
+    var(--tint),
+    var(--background) 48%,
+    var(--raised)
+  );
+}
+.workspace .map {
+  top: calc(-1 * var(--head));
+}
+header {
+  pointer-events: none;
+  background: none;
+  padding-inline: var(--pad);
+}
+header > * {
+  pointer-events: auto;
+}
+.surface,
+.stack,
+header > *,
+.map-credit,
+.collapseBtn.surface,
+.timeline.surface {
+  background-color: color-mix(
+    in srgb,
+    var(--glass-color) var(--veil),
+    transparent
+  );
+  background-image: var(--glaze);
+  box-shadow: var(--lift);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+}
+.brand,
+nav,
+.actions,
+.stack,
+.legend,
+.show-sheet.surface,
+.collapseBtn.surface {
+  border-radius: 999px;
+}
+.brand {
+  height: 54px;
+  padding: 7px 18px 7px 8px;
+  gap: 9px;
+}
+.brand img {
+  border-radius: 14px;
+}
+.brand b {
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.7px;
+}
+.actions {
+  padding: 4px;
+  gap: 0;
+}
+.actions button:first-child,
+nav .active .tab-icon {
+  background: none;
+}
+.actions button,
+.stack button {
+  color: var(--ink);
+}
+nav {
+  --segment: 112px;
+  display: grid;
+  grid-template-columns: repeat(4, var(--segment));
+  padding: 5px;
+  gap: 0;
+  isolation: isolate;
+}
+nav::before {
+  content: "";
+  position: absolute;
+  inset: 5px auto 5px 5px;
+  width: calc((100% - 10px) / 4);
+  transform: translateX(calc(var(--tab) * 100%));
+  transition: transform 410ms cubic-bezier(0.2, 0.85, 0.23, 1.08);
+  border-radius: inherit;
+  background: var(--glaze), var(--active-fill);
+  box-shadow:
+    var(--rim),
+    0 2px 6px var(--inset);
+  pointer-events: none;
+}
+nav button {
+  width: 100%;
+  min-height: 46px;
+  flex-direction: row;
+  gap: 6px;
+  border-radius: 100px;
+  color: var(--ink);
+  font: 500 14px/18px var(--body);
+}
+nav button.active {
+  color: var(--button-ink);
+  font-weight: 650;
+}
+.tab-icon {
+  width: 22px;
+  height: 24px;
+}
+.tab-icon .symbol {
+  scale: 0.89;
+}
+.panel,
+.modal,
+.timeline {
+  border-radius: 30px;
+}
+.panel,
+.modal {
+  background-color: color-mix(
+    in srgb,
+    var(--glass-color) min(100%, var(--veil) + 12%),
+    transparent
+  );
+}
+@media (min-width: 760px) and (height > 520px) {
+  .panel {
+    transition: width var(--motion);
+  }
+}
+.collapseBtn.surface {
+  transition: left var(--motion);
+  color: var(--ink);
+}
+.resizing .panel,
+.resizing .collapseBtn {
+  transition: none;
+}
+.panel .scroll {
+  container: pane / inline-size;
+}
+.scroll {
+  padding: 16px;
+}
+.panelHeading {
+  padding-inline: 5px;
+}
+.panelHeading h1,
+.stats h1,
+.modal [data-dialog-title] {
+  font: 620 24px/30px var(--display);
+  letter-spacing: -0.7px;
+}
+h1,
+h2,
+.statCards strong,
+.metrics strong {
+  letter-spacing: -0.45px;
+}
+.scroll h2 {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 560;
+}
+.search,
+.soft,
+.search-row .soft,
+.playback-actions :is(button, select),
+.filters md-outlined-text-field,
+md-outlined-select,
+md-filter-chip,
+md-filled-tonal-button,
+.modal .soft,
+input:not([type="search"], [type="radio"], [switch]),
+select {
+  background: var(--glaze), var(--fill);
+  border: none;
+  box-shadow:
+    var(--rim),
+    0 1px 5px var(--inset);
+}
+.search {
+  height: 48px;
+  box-shadow:
+    inset 0 1px 3px var(--inset),
+    inset 0 -1px 0 var(--edge);
+  background: color-mix(in srgb, var(--ink) 6%, var(--fill));
+}
+.search-row .soft {
+  width: 48px;
+  height: 48px;
+  color: var(--button-ink);
+}
+.soft,
+md-filter-chip,
+md-filled-button,
+md-filled-tonal-button,
+.search-row .soft,
+.playback-actions button,
+.playback-actions select,
+.playback-actions .primary,
+.playback-actions button:last-child,
+.photo small,
+.fallback span {
+  border-radius: 99px;
+}
+md-filter-chip,
+md-filled-button,
+md-filled-tonal-button {
+  display: inline-flex;
+}
+md-filled-button {
+  background: var(--accent);
+  --md-filled-button-container-color: transparent;
+}
+.primary,
+.playback-actions .primary,
+.search-row .soft.active,
+md-filled-button {
+  color: var(--md-sys-color-on-primary);
+  background: linear-gradient(180deg, #fff2, transparent 70%), var(--accent);
+  box-shadow:
+    inset 0 1px 2px #fff7,
+    0 2px 7px var(--depth);
+}
+md-outlined-text-field,
+md-outlined-select {
+  border-radius: 18px;
+}
+.layers button[aria-pressed="true"],
+.badge:not(.recorded),
+.count,
+.radar {
+  background: var(--active-fill);
+  color: var(--button-ink);
+}
+.row,
+.empty,
+.chart,
+.metrics > div,
+.stats section,
+.tableScroll {
+  background: var(--fill);
+  box-shadow: var(--rim);
+}
+.panel .row {
+  margin-top: 7px;
+  border-radius: 20px;
+}
+.row:hover,
+.row:focus-within {
+  background: var(--active-fill);
+}
+.tile-image {
+  border-radius: 14px;
+}
+.tile-credit {
+  color: var(--sub);
+}
+.metrics {
+  gap: 6px;
+  overflow: visible;
+}
+.metrics > div {
+  border-radius: 18px;
+}
+.shade {
+  background: #0c162c40;
+}
+.modal {
+  scrollbar-width: thin;
+  animation: present 240ms var(--ease);
+}
+.tableScroll {
+  scrollbar-width: thin;
+}
+.tableScroll th {
+  background: var(--glass-color);
+}
+.toast,
+.tip,
+.mapError {
+  border-radius: 24px;
+}
+.map-credit {
+  border-radius: 20px;
+  font-weight: 500;
+}
+@keyframes present {
+  from {
+    opacity: 0;
+    scale: 0.975;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stats,
+  .layers {
+    animation: present 280ms var(--ease);
+  }
+}
+@media (max-width: 950px) {
+  nav {
+    --segment: 99px;
+  }
+  nav button {
+    font-size: 13px;
+    gap: 3px;
+  }
+}
+@media (width < 560px), (width < 760px) and (height > 520px) {
+  :root {
+    --head: calc(64px + env(safe-area-inset-top));
+    --nav: calc(84px + env(safe-area-inset-bottom));
+  }
+  header {
+    padding: env(safe-area-inset-top) 10px 0;
+  }
+  .brand {
+    height: 46px;
+    padding: 6px 14px 6px 6px;
+  }
+  .brand img {
+    border-radius: 11px;
+  }
+  .actions {
+    padding: 2px;
+  }
+  .actions button {
+    min-height: 44px;
+    padding: 10px;
+  }
+  nav {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    bottom: calc(9px + env(safe-area-inset-bottom));
+    width: min(100% - 20px, 440px);
+    height: 66px;
+    margin-inline: auto;
+    padding: 5px;
+  }
+  nav button {
+    flex-direction: column;
+    height: 56px;
+    gap: 2px;
+    padding: 3px;
+    font-size: 12px;
+  }
+  .tab-icon .symbol {
+    scale: 1;
+  }
+  .panel.surface {
+    inset-inline: 6px;
+    width: auto;
+    border-radius: 26px;
+  }
+  .panel .scroll {
+    padding: 0 14px 18px;
+  }
+  .sheet-bar {
+    height: 42px;
+  }
+  .timeline.surface {
+    border-radius: 22px;
+  }
+  .show-sheet.surface {
+    bottom: 6px;
+  }
+  .workspace[data-sheet="peek"] .panel {
+    border-radius: 26px 26px 0 0;
+  }
+  .workspace[data-sheet="peek"] .panel {
+    clip-path: inset(0 0 calc(100% - var(--peek)) 0 round 26px);
+  }
+  .workspace[data-dragging] .panel {
+    clip-path: none !important;
+  }
+}
+@media (min-width: 560px) and (max-height: 520px) {
+  header {
+    padding-inline: max(6px, env(safe-area-inset-left))
+      max(6px, env(safe-area-inset-right));
+  }
+  .brand {
+    height: 46px;
+    padding: 6px 9px;
+  }
+  .brand img {
+    border-radius: 11px;
+  }
+  .actions {
+    padding: 1px;
+  }
+  .actions button {
+    min-height: 44px;
+    padding: 10px;
+  }
+  nav {
+    --segment: clamp(64px, 11vw, 90px);
+    padding: 3px;
+  }
+  nav button {
+    flex-direction: column;
+    min-height: 44px;
+    gap: 0;
+    padding: 0;
+    font-size: 11px;
+  }
+  nav::before {
+    inset: 3px auto 3px 3px;
+    width: calc((100% - 6px) / 4);
+  }
+  .workspace {
+    transition: grid-template-columns var(--motion);
+  }
+  .workspace .panel {
+    border-radius: 0 20px 20px 0;
+  }
+  .panel .scroll {
+    padding: 4px 10px 14px;
+  }
+  .timeline.surface {
+    border-radius: 18px;
+  }
+}
+@media (max-width: 375px) {
+  .panel .scroll {
+    padding-inline: 10px;
+  }
+  .panelHeading h1,
+  .stats h1 {
+    font-size: 21px;
+  }
+}
+
+/* Size the statistics for the available panel, including split-screen mode. */
+.stats {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.stats-head {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.stats h1 {
+  padding: 8px 5px 4px;
+}
+.stats h2 {
+  margin-bottom: 5px;
+  font-size: 17px;
+  gap: 7px;
+}
+.stats h2 .symbol,
+.statCards .symbol {
+  color: var(--button-ink);
+}
+.stats p {
+  font-size: 13px;
+  line-height: 18px;
+}
+.segments {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  background: color-mix(in srgb, var(--sub) 10%, transparent);
+  box-shadow: inset 0 1px 3px var(--inset);
+  border-radius: 22px;
+  padding: 3px;
+}
+.segments button {
+  font-size: 13px;
+  min-height: 38px;
+  padding: 4px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.segments button[aria-pressed="true"] {
+  background: var(--glaze), var(--glass-color);
+  color: var(--button-ink);
+  box-shadow:
+    var(--rim),
+    0 2px 5px var(--inset);
+  font-weight: 650;
+}
+.stats-dates,
+.statCards,
+.rank-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.stats-dates label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.stats-dates input {
+  font-size: 14px;
+  width: 100%;
+}
+.stats section {
+  padding: 16px;
+  border-radius: 20px;
+  min-width: 0;
+}
+.statCards section {
+  padding: 13px 15px;
+}
+.statCards p {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 500;
+}
+.statCards strong {
+  display: block;
+  margin-top: 5px;
+  font: 600 clamp(18px, 5.5cqi, 27px)/1.25 var(--display);
+  letter-spacing: -0.65px;
+  overflow-wrap: anywhere;
+}
+.stats .statCards section:first-child {
+  color: var(--button-ink);
+  background: var(--glaze), var(--active-fill);
+}
+.stats .bars {
+  justify-content: flex-start;
+  height: 116px;
+  margin: 12px 0 6px;
+  background: repeating-linear-gradient(
+    to top,
+    var(--inset) 0 1px,
+    transparent 1px 25%
+  );
+}
+.stats .bars div {
+  border-radius: 5px 5px 2px 2px;
+  max-width: 32px;
+  background: linear-gradient(
+    to top,
+    var(--accent),
+    color-mix(in srgb, var(--accent) 57%, var(--glass-color))
+  );
+  transform-origin: bottom;
+  animation: grow 380ms var(--ease);
+}
+.stats .bars div:hover {
+  background: var(--button-ink);
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0.1);
+  }
+}
+.peak-title,
+.day-peak {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.peak-title {
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+.peak-title h2 {
+  margin: 0;
+}
+.day-peak {
+  margin-top: 9px;
+  font-size: 13px;
+}
+.day-peak span {
+  min-width: 50px;
+}
+.day-peak b {
+  min-width: 26px;
+  text-align: end;
+}
+.day-peak div {
+  flex: 1;
+  height: 8px;
+  background: var(--inset);
+  border-radius: 8px;
+}
+.day-peak i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: inherit;
+}
+.stats-empty {
+  margin: 12px 0 0;
+}
+.rank {
+  font-size: 13px;
+  padding: 5px 8px;
+  margin: 6px 0 0;
+  gap: 6px;
+}
+.rank span {
+  overflow-wrap: anywhere;
+}
+.rank div {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.stats .tableScroll {
+  max-height: 310px;
+  margin-top: 12px;
+}
+.stats :is(td, th) {
+  padding: 6px;
+  font-size: 12px;
+}
+@container pane (width < 412px) {
+  .segments {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .segments button {
+    min-height: 44px;
+  }
+  .rank-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stats section {
+    padding: 13px;
+  }
+  .statCards section {
+    padding: 12px 10px;
+  }
+  .statCards p {
+    font-size: 12px;
+    gap: 4px;
+  }
+}
+@container pane (width < 330px) {
+  .stats-dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .statCards p .symbol,
+  .peak-title .symbol {
+    display: none;
+  }
+  .stats .bars {
+    gap: 1px;
+  }
+}
