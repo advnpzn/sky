@@ -76,6 +76,8 @@ For repeatable deployments, pin a published version or digest. To roll back, sel
 
 ## Storage, backups and troubleshooting
 
+New archives have derived indexes enabled. Follow the [archive guide](archive.md) to upgrade or roll back an existing volume and run private diagnostics.
+
 Compose keeps SQLite, its WAL and backups together in the project volume `archive` at `/var/lib/sky`. Keep the Compose project name stable when updating. Use local storage and only one recorder per volume. An existing systemd archive stays separate. Never point both recorders at the same database.
 
 ```sh

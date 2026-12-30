@@ -2,6 +2,8 @@
 
 See [Run Sky locally](README.md#run-sky-locally) to get started. For automatic startup, use [Docker Compose](docs/containers.md) or the managed installation below.
 
+The [archive guide](docs/archive.md) covers search and statistics indexes, migration and rollback, diagnostics, optional watch alerts, comparisons, exports and performance reports.
+
 ## Standalone mode
 
 Run `./install.sh` from the repository root to install locked dependencies, run the backend and frontend tests and build the web application. Run it again after updating the checkout. The installer needs no root privileges. It never starts a receiver or replaces system files.

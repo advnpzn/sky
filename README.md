@@ -28,9 +28,11 @@ Maps by [OpenFreeMap](https://openfreemap.org/) and [OpenMapTiles](https://openm
 ## Explore Sky
 
 - **Live** shows positions, trails, altitude, speed and a searchable aircraft list.
-- **History** lets you scrub through a flight or replay traffic across the receiver's coverage area.
+- **History** lets you search by map area, browse recorded days, compare up to three flights and export CSV, GeoJSON or GPX.
 - **Aircraft** groups visits by ICAO address. Save favorites locally and optionally load credited photos and reported routes.
 - **Statistics** shows traffic, message rates, coverage and gaps in reception.
+
+See [Archive, performance and alerts](docs/archive.md) for the optional upgrade of existing databases, local watchlists, private webhooks and benchmark commands.
 
 ## Run with Docker
 

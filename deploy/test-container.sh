@@ -27,7 +27,12 @@ get() {
     curl -fsS --max-time 5 "$url$1"
 }
 start
-get / | grep -q 'sky-assets/index-'
+asset=$(get / | grep -oE 'sky-assets/index-[a-zA-Z0-9_-]+\.js' | head -1)
+test -n "$asset"
+curl -fsS --max-time 5 -D - -o /dev/null "$url/$asset" | grep -i 'cache-control: .*immutable'
+curl -fsS --max-time 5 -D - -o /dev/null "$url/data/aircraft.json" | grep -i 'cache-control: no-store'
+"${compose[@]}" exec -T sky python -m sky.diagnostics >/dev/null
+"${compose[@]}" exec -T sky python -c 'from sky.db import connect; from sky.indexes import ready; assert ready(connect(readonly=True))'
 get /api/v1/health | grep -q '"state":"recording"'
 get /data/aircraft.json | grep -q 'SKY42'
 get /data/receiver.json | grep -qx '{"refresh":1000}'

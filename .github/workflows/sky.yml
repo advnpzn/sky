@@ -26,7 +26,7 @@ jobs:
         working-directory: apps/backend
         run: |
           uv sync --locked --python 3.13
-          uv run --locked ruff check sky tests
+          uv run --locked ruff check sky tests benchmark.py
           uv run --locked pytest -q
       - uses: pnpm/action-setup@v4
         with:
@@ -47,6 +47,19 @@ jobs:
           node test-browser.mjs
           node test-mobile.mjs
           node test-interactions.mjs
+          node test-archive.mjs
+      - name: Report isolated browser and archive benchmarks
+        shell: bash
+        run: |
+          mkdir -p reports
+          (cd apps/sky && node benchmark.mjs) | tee reports/browser.jsonl
+          for size in 10000 200000 1000000; do
+            (cd apps/backend && uv run --locked benchmark.py --sessions "$size") | tee -a reports/archive.jsonl
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sky-performance-${{ github.sha }}
+          path: reports/*.jsonl
       - uses: actions/upload-artifact@v4
         with:
           name: sky-${{ github.sha }}
