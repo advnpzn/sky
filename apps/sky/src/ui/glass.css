@@ -3,6 +3,8 @@
 :root {
   --glass-color: color-mix(in srgb, var(--accent) 3%, white);
   --veil: 49%;
+  /* One intensity for both the CSS edge and the reflection on the map. */
+  --specular: 1;
   --frost: blur(18px) saturate(170%);
   --gleam: #ffffffed;
   --edge: #ffffff7d;
@@ -28,15 +30,17 @@
   --motion: 360ms cubic-bezier(0.22, 0.82, 0.22, 1);
 }
 :root.dark {
-  --glass-color: color-mix(in srgb, var(--accent) 7%, #12151b);
-  --veil: 66%;
-  --gleam: #ffffff48;
-  --edge: #ffffff24;
-  --reflect: #ffffff20;
+  --glass-color: #202023;
+  --veil: 74%;
+  --specular: 0.12;
+  --edge: #ffffff08;
+  --reflect: #ffffff06;
   --depth: #0007;
   --inset: #0002;
-  --fill: #ffffff0f;
-  --active-fill: color-mix(in srgb, var(--accent) 21%, var(--glass-color));
+  --rim: inset 0 1px 2px #ffffff05;
+  --lift: 0 8px 26px -7px var(--depth), 0 1px 5px var(--inset);
+  --fill: #ffffff10;
+  --active-fill: color-mix(in srgb, var(--accent) 17%, var(--glass-color));
   --button-ink: color-mix(in srgb, var(--accent) 75%, white);
 }
 :root.opaque {
@@ -83,7 +87,6 @@ header > * {
 }
 .surface,
 .stack,
-header > *,
 .map-credit,
 .collapseBtn.surface,
 .timeline.surface {
@@ -99,7 +102,8 @@ header > *,
 }
 /* Keep the refracted contour in focus. On maps without the lens pass
    the same surfaces retain their frosted background. */
-#app[data-lenses] :is(header > *, .stack, .show-sheet, .collapseBtn, .legend) {
+#app[data-lenses]
+  :is(header > .surface, .stack, .show-sheet, .collapseBtn, .legend) {
   background-color: color-mix(
     in srgb,
     var(--glass-color) calc(var(--veil) - 15%),
@@ -122,7 +126,7 @@ header > *,
 }
 /* Two opposing highlights follow the rim, leaving controls unobstructed. */
 @supports (mask-composite: exclude) {
-  :is(header > *, .surface, .stack)::after {
+  :is(.surface, .stack)::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -130,6 +134,7 @@ header > *,
     border-radius: inherit;
     pointer-events: none;
     padding: 1.25px;
+    opacity: var(--specular);
     background: linear-gradient(
       141deg,
       #fff 2%,
@@ -143,8 +148,7 @@ header > *,
     mask-composite: exclude;
   }
 }
-.brand,
-nav,
+nav.surface,
 .actions,
 .stack,
 .legend,
@@ -164,6 +168,9 @@ nav,
   font-size: 25px;
   font-weight: 600;
   letter-spacing: -0.85px;
+  text-shadow:
+    0 0 2px var(--glass-color),
+    0 0 5px var(--glass-color);
 }
 .actions {
   padding: 4px;
@@ -319,6 +326,10 @@ select {
   box-shadow:
     inset 0 1px 2px #fff7,
     0 2px 7px var(--depth);
+}
+.dark :is(.primary, .search-row .soft.active) {
+  background: color-mix(in srgb, var(--accent) 60%, #007aff);
+  box-shadow: 0 2px 7px var(--inset);
 }
 .layers button[aria-pressed="true"],
 .badge:not(.recorded),

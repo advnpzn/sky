@@ -273,6 +273,14 @@ try {
   });
   await checkClosed();
   await expect(page.locator("#app")).toHaveAttribute("data-lenses", "");
+  const brand = page.locator("header .brand");
+  await expect(brand).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(brand).toHaveCSS("background-image", "none");
+  await expect(brand).toHaveCSS("backdrop-filter", "none");
+  await expect(brand).toHaveCSS("box-shadow", "none");
+  expect(
+    await brand.evaluate((el) => getComputedStyle(el, "::after").content),
+  ).toBe("none");
   expect(requests).toEqual([]);
   await expect(page.locator(".map-credit")).not.toContainText("OpenFreeMap");
   const bearing = page.locator(".compass > g");

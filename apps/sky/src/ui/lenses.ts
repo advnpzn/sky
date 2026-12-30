@@ -18,6 +18,7 @@ uniform sampler2D scene;
 uniform vec2 viewport;
 uniform vec4 box;
 uniform float radius;
+uniform float specular;
 in vec2 point;
 out vec4 color;
 void main() {
@@ -37,8 +38,8 @@ void main() {
                     texture(scene, uv - spread).b);
   float shine = dot(normal, vec2(-.6, .8));
   float light = pow(abs(shine), 4.) * rim * rim;
-  field = mix(field, vec3(.23, .38, .61), .22 * rim * (1. - rim) * 4.);
-  field = mix(field, vec3(1.), light * .76);
+  field = mix(field, vec3(.23, .38, .61), .22 * specular * rim * (1. - rim) * 4.);
+  field = mix(field, vec3(1.), light * .76 * specular);
   color = vec4(field, 1.);
 }`;
 
@@ -74,6 +75,7 @@ function createOptics(gl: WebGL2RenderingContext) {
   const viewport = gl.getUniformLocation(program, "viewport");
   const box = gl.getUniformLocation(program, "box");
   const radius = gl.getUniformLocation(program, "radius");
+  const specular = gl.getUniformLocation(program, "specular");
   gl.bindTexture(gl.TEXTURE_2D, scene);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -84,7 +86,7 @@ function createOptics(gl: WebGL2RenderingContext) {
 
   return {
     destroy,
-    draw(bounds: DOMRect, surfaces: HTMLElement[]) {
+    draw(bounds: DOMRect, surfaces: HTMLElement[], intensity: number) {
       // Bound the extra texture to one pixel per CSS pixel and at most 8 MiB,
       // including on high-density phones. Never read pixels back to the CPU.
       const scale = Math.min(
@@ -143,6 +145,7 @@ function createOptics(gl: WebGL2RenderingContext) {
       gl.useProgram(program);
       gl.disable(gl.DEPTH_TEST);
       gl.uniform2f(viewport, bounds.width, bounds.height);
+      gl.uniform1f(specular, intensity);
       for (const el of surfaces) {
         const rect = el.getBoundingClientRect();
         if (
@@ -178,7 +181,7 @@ function createOptics(gl: WebGL2RenderingContext) {
   };
 }
 
-const shapes = "header > *, .stack, .map-credit, .workspace .surface";
+const shapes = "header > .surface, .stack, .map-credit, .workspace .surface";
 function moving(el: Element) {
   if (typeof CSSTransition === "undefined") return false;
   return el
@@ -220,11 +223,12 @@ export function mountLenses(map: SkyMap) {
     type: "custom",
     render(gl) {
       const bounds = canvas.getBoundingClientRect();
+      const style = getComputedStyle(app);
       if (
         unavailable ||
         !bounds.width ||
         !bounds.height ||
-        getComputedStyle(app).getPropertyValue("--veil").trim() === "100%"
+        style.getPropertyValue("--veil").trim() === "100%"
       ) {
         app.removeAttribute("data-lenses");
         return;
@@ -232,7 +236,8 @@ export function mountLenses(map: SkyMap) {
       // Initialize inside the custom render pass, where MapLibre restores
       // its GL bindings after our draw. Reuse resources on style changes.
       optics ??= createOptics(gl);
-      if (!optics?.draw(bounds, surfaces)) {
+      const intensity = parseFloat(style.getPropertyValue("--specular"));
+      if (!optics?.draw(bounds, surfaces, intensity)) {
         optics?.destroy();
         optics = undefined;
         unavailable = true;

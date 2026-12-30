@@ -156,6 +156,9 @@ try {
         getComputedStyle(el).getPropertyValue("--accent").trim(),
       );
   expect(await accent()).toBe("#0064d2");
+  const rimOpacity = () =>
+    mainNav.evaluate((el) => Number(getComputedStyle(el, "::after").opacity));
+  const lightRim = await rimOpacity();
   const transparency = p.getByRole("switch", { name: "Reduce transparency" });
   await transparency.click();
   await expect(p.locator("html")).toHaveClass(/opaque/);
@@ -179,6 +182,7 @@ try {
   await settings.getByRole("button", { name: "Dark", exact: true }).click();
   await expect(p.locator("html")).toHaveClass(/dark/);
   expect(await accent()).toBe("#66b0ff");
+  expect(await rimOpacity()).toBeLessThan(lightRim);
   await p.emulateMedia({ contrast: "more" });
   await expect(p.locator("html")).toHaveCSS("--veil", "100%");
   await expect(sidebar).toHaveCSS("backdrop-filter", "none");

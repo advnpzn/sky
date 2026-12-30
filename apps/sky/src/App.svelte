@@ -762,7 +762,7 @@
   <button class="brand" onclick={() => navigate(0)}>
     <img alt="" src="./sky-flight.svg?v=blue" /><b>{config.name}</b>
   </button>
-  <nav aria-label="Main navigation" style:--tab={tab}>
+  <nav class="surface" aria-label="Main navigation" style:--tab={tab}>
     {#each tabs as item, i}
       <button
         class={{ active: tab === i }}
@@ -775,7 +775,7 @@
       </button>
     {/each}
   </nav>
-  <div class="actions">
+  <div class="actions surface">
     <button
       aria-label="Toggle theme"
       data-tip="Toggle theme"

@@ -225,7 +225,24 @@
                   attribution: "&copy; OpenStreetMap contributors",
                 },
               },
-              layers: [{ id: "base", type: "raster", source: "osm" }],
+              layers: [
+                {
+                  id: "base",
+                  type: "raster",
+                  source: "osm",
+                  // Invert only the fallback tiles. Rotate the hues back so
+                  // water stays blue and aircraft keep their original colors.
+                  paint:
+                    theme === "dark"
+                      ? {
+                          "raster-brightness-min": 0.86,
+                          "raster-brightness-max": 0.035,
+                          "raster-hue-rotate": 180,
+                          "raster-saturation": -0.55,
+                        }
+                      : {},
+                },
+              ],
             },
             { diff: false },
           );
