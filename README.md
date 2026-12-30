@@ -1,8 +1,31 @@
 # Sky
 
-[Live map](https://sky.advnpzn.dev/) | [Operation and deployment](SKY.md) | [Receiver setup](deploy/receiver/README.md)
+Sky is a self-hosted flight tracker for a single ADS-B receiver. Watch nearby aircraft, search past sightings and replay recorded tracks from a local SQLite archive.
 
-Sky is a self-hosted flight tracker for a single ADS-B receiver. Explore nearby aircraft, search previous sightings and replay flights from a local SQLite archive. The map opens full screen on phones, with flight details in a sliding panel.
+[Live map](https://sky.advnpzn.dev/) | [Run Sky locally](#run-sky-locally) | [Deployment guide](SKY.md) | [Receiver setup](deploy/receiver/README.md)
+
+[![Recorded flight GIA951 near Puducherry on the Liberty map with its aircraft photo, recorded track, altitude, speed and replay controls](docs/screenshots/replay-liberty.png)](docs/screenshots/replay-liberty.png)
+
+[Replay GIA951](https://sky.advnpzn.dev/?session=47&at=1798614182) on the public receiver. Select any screenshot for a full-size view.
+
+| Live (Dark) | Flight history (Bright) |
+| :---: | :---: |
+| [![Live IGO7501, recent flights and the coverage heatmap on Dark](docs/screenshots/live-dark.png)](docs/screenshots/live-dark.png) | [![Searchable flight history with date filters and aircraft thumbnails on Bright](docs/screenshots/history-bright.png)](docs/screenshots/history-bright.png) |
+| **Aircraft directory (Positron)** | **Receiver statistics (Fiord)** |
+| [![Aircraft directory listing registrations, types and sightings on Positron](docs/screenshots/directory-positron.png)](docs/screenshots/directory-positron.png) | [![Receiver statistics with a peak traffic chart and coverage heatmap on Fiord](docs/screenshots/statistics-fiord.png)](docs/screenshots/statistics-fiord.png) |
+
+<details>
+<summary>Sky on mobile</summary>
+
+| Live map | Flight replay | Aircraft details |
+| :---: | :---: | :---: |
+| [![IGO7501 on the mobile map with the altitude key and distance scale below the Sky logo](docs/screenshots/mobile-live.png)](docs/screenshots/mobile-live.png) | [![XAX701 and its recorded track with playback controls on a phone](docs/screenshots/mobile-replay.png)](docs/screenshots/mobile-replay.png) | [![Expanded aircraft details and flight measurements on a phone](docs/screenshots/mobile-detail.png)](docs/screenshots/mobile-detail.png) |
+
+</details>
+
+Maps by [OpenFreeMap](https://openfreemap.org/) and [OpenMapTiles](https://openmaptiles.org/), with data from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Aircraft photos via [Planespotters](https://www.planespotters.net/), credited in the screenshots.
+
+## Explore Sky
 
 - **Live** shows positions, trails, altitude, speed and a searchable aircraft list.
 - **History** lets you scrub through a flight or replay traffic across the receiver's coverage area.
