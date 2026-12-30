@@ -27,7 +27,8 @@ def photo(code: str, hour: int):
         if rows:
             item = rows[0]
             return {
-                "thumbnail": item.get("thumbnail_large", item.get("thumbnail")),
+                "thumbnail": item.get("thumbnail") or item.get("thumbnail_large"),
+                "large": item.get("thumbnail_large"),
                 "link": item["link"],
                 "photographer": item["photographer"],
             }

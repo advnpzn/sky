@@ -4,6 +4,9 @@ import re
 import shutil
 import time
 
+import apsw
+
+from . import indexes
 from .db import FEED, GIB, ROOT, connect
 
 log = logging.getLogger(__name__)
@@ -21,16 +24,22 @@ def record(db, ts, a):
     flags = a.get("dbFlags")
     mil = (flags & 1) if isinstance(flags, int) else None
     prev = db.execute(
-        "SELECT id,last FROM sessions WHERE hex=? ORDER BY id DESC LIMIT 1", (code,)
+        """SELECT s.id,s.last,a.reg,a.type,a.model,a.operator,a.military
+        FROM sessions s JOIN aircraft a USING(hex) WHERE s.hex=? ORDER BY s.id DESC LIMIT 1""",
+        (code,),
     ).fetchone()
     fresh = not prev or ts - prev[1] >= 900
-    db.execute(
-        """INSERT INTO aircraft VALUES(?,?,?,?,?,?,?,?,?)
-        ON CONFLICT(hex) DO UPDATE SET last=excluded.last,sightings=sightings+excluded.sightings,
-        reg=coalesce(excluded.reg,reg), type=coalesce(excluded.type,type),model=coalesce(excluded.model,model),
-        operator=coalesce(excluded.operator,operator),military=coalesce(excluded.military,military)""",
-        (code, ts, ts, int(fresh), reg, kind, model, op, mil),
-    )
+    metadata = (reg, kind, model, op, mil)
+    if not fresh and all(v is None or v == old for v, old in zip(metadata, prev[2:])):
+        db.execute("UPDATE aircraft SET last=? WHERE hex=?", (ts, code))
+    else:
+        db.execute(
+            """INSERT INTO aircraft VALUES(?,?,?,?,?,?,?,?,?)
+            ON CONFLICT(hex) DO UPDATE SET last=excluded.last,sightings=sightings+excluded.sightings,
+            reg=coalesce(excluded.reg,reg), type=coalesce(excluded.type,type),model=coalesce(excluded.model,model),
+            operator=coalesce(excluded.operator,operator),military=coalesce(excluded.military,military)""",
+            (code, ts, ts, int(fresh), reg, kind, model, op, mil),
+        )
     if fresh:
         db.execute("INSERT INTO sessions(hex,first,last) VALUES(?,?,?)", (code, ts, ts))
         sid = db.last_insert_rowid()
@@ -50,12 +59,6 @@ def record(db, ts, a):
     alt = a.get("alt_baro", a.get("altitude", a.get("alt_geom")))
     gs = a.get("gs")
     numeric = alt if isinstance(alt, (int, float)) else None
-    db.execute(
-        """UPDATE sessions SET last=?,flight=coalesce(?,flight),operator=coalesce(?,operator),
-      highest=CASE WHEN highest IS NULL OR ?>highest THEN ? ELSE highest END,
-      fastest=CASE WHEN fastest IS NULL OR ?>fastest THEN ? ELSE fastest END WHERE id=?""",
-        (ts, callsign, op, numeric, numeric, gs, gs, sid),
-    )
     lat, lon = a.get("lat"), a.get("lon")
     if (
         lat is None
@@ -84,7 +87,25 @@ def record(db, ts, a):
         "SELECT lat,lon,alt,gs,track,rate,squawk,ts FROM points WHERE session=? ORDER BY ts DESC LIMIT 1",
         (sid,),
     ).fetchone()
-    if last and last[:7] == values:
+    changed = not last or last[:7] != values
+    db.execute(
+        """UPDATE sessions SET last=?,flight=coalesce(?,flight),operator=coalesce(?,operator),
+      highest=CASE WHEN highest IS NULL OR ?>highest THEN ? ELSE highest END,
+      fastest=CASE WHEN fastest IS NULL OR ?>fastest THEN ? ELSE fastest END,
+      positions=positions+? WHERE id=?""",
+        (
+            ts,
+            callsign,
+            op,
+            numeric,
+            numeric,
+            gs,
+            gs,
+            int(changed and lat is not None),
+            sid,
+        ),
+    )
+    if not changed:
         return
     if (
         last
@@ -100,7 +121,6 @@ def record(db, ts, a):
         (sid, ts, *values, a.get("rssi"), source),
     )
     if lat is not None:
-        db.execute("UPDATE sessions SET positions=positions+1 WHERE id=?", (sid,))
         db.execute(
             """INSERT INTO coverage VALUES(?,?,1) ON CONFLICT DO UPDATE SET hits=hits+1""",
             (round(lat * 20), round(lon * 20)),
@@ -147,7 +167,12 @@ def pause(free, paused):
 
 
 def run():
+    fresh = not (ROOT / "sky.db").exists()
     db = connect()
+    if fresh:
+        indexes.install(db)
+        indexes.advance(db)
+    last_report = 0
     paused = db.execute("SELECT state FROM status").get == "paused"
     while True:
         start = time.monotonic()
@@ -167,6 +192,17 @@ def run():
                 ingest(db, frame)
         except (OSError, ValueError, KeyError, TypeError):
             log.exception("Decoder observation unavailable")
+        try:
+            # Yield to the next observation even during a large rebuild.
+            while time.monotonic() - start < 0.35 and indexes.advance(db):
+                pass
+            if time.time() - last_report >= 60:
+                from .diagnostics import sample
+
+                sample(ROOT, time.monotonic() - start)
+                last_report = time.time()
+        except (apsw.Error, OSError, RuntimeError):
+            log.exception("Archive maintenance deferred")
         time.sleep(max(0.05, 1 - time.monotonic() + start))
 
 

@@ -1,3 +1,4 @@
+import fcntl
 import os
 import shutil
 import time
@@ -30,6 +31,12 @@ def connect(root=ROOT, readonly=False):
 
 
 def backup(root=ROOT):
+    with (root / ".backup.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return _snapshot(root)
+
+
+def _snapshot(root):
     db = connect(root, True)
     if shutil.disk_usage(root).free < 20 * GIB + db.pragma("page_count") * db.pragma(
         "page_size"
@@ -48,9 +55,16 @@ def backup(root=ROOT):
         target.pragma("journal_mode", "delete")
     finally:
         target.close()
-    tmp.replace(directory / f"sky-{time.time_ns()}.db")
+    check = apsw.Connection(str(tmp), flags=apsw.SQLITE_OPEN_READONLY)
+    try:
+        if check.pragma("integrity_check") != "ok" or check.pragma("user_version") != 1:
+            raise RuntimeError("Snapshot verification failed")
+    finally:
+        check.close()
+    result = tmp.replace(directory / f"sky-{time.time_ns()}.db")
     for old in sorted(directory.glob("sky-*.db"))[:-3]:
         old.unlink()
+    return result
 
 
 if __name__ == "__main__":
