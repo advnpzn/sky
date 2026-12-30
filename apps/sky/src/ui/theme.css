@@ -30,8 +30,8 @@
   --tint: color-mix(in srgb, var(--accent) 13%, var(--surface));
   --selected: color-mix(in srgb, var(--accent) 82%, var(--ink));
   --highlight: color-mix(in srgb, var(--accent) 35%, var(--surface));
-  --recorded: color-mix(in srgb, var(--detail-color) 14%, var(--surface));
-  --recorded-text: color-mix(in srgb, var(--detail-color) 62%, var(--ink));
+  --recorded: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  --recorded-text: color-mix(in srgb, var(--accent) 62%, var(--ink));
   --ease: cubic-bezier(0.22, 0.8, 0.2, 1);
 }
 :root.dark {

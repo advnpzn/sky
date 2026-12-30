@@ -22,7 +22,7 @@ Check `curl -fsS http://127.0.0.1:8787/api/v1/health`. A delayed state means the
 
 Sky uses floating navigation, controls and panels over a continuous map. Open **Statistics** to expand the left panel without losing the map position. Drag the right edge of the panel on desktop to set separate widths for statistics and flights. Double-click the edge to restore the default width. Short date ranges show daily peaks, while longer ranges show a calendar. Selecting a live aircraft on the map returns to Live.
 
-The Liquid Glass appearance uses CSS in `apps/sky/src/ui/glass.css` with Svelte and native browser controls. Large surfaces share the backdrop effect with their inner cards. Use **Settings > Reduce transparency** for solid surfaces. Sky also respects browser preferences for reduced transparency, increased contrast and reduced motion.
+Inspired by [Sam Asante's Liquid Glass](https://github.com/samasante/liquid-glass), Sky uses a custom MapLibre layer in `apps/sky/src/ui/lenses.ts` to refract the live map at the edges of the floating controls. The layer reuses the map's WebGL2 context and shares one texture of at most 8 MiB. Text and controls stay in HTML. CSS in `apps/sky/src/ui/glass.css` provides the frosted fallback. Use **Settings > Reduce transparency** for solid surfaces. Sky also respects browser preferences for reduced transparency, increased contrast and reduced motion.
 
 On phones, Live opens with the map filling the space between the header and navigation. Tap **Live aircraft** to open the list or drag the button up for a partial view. Drag the panel handle down or tap the down arrow to hide it. Reopening the panel preserves the selected flight and playback position.
 
@@ -30,11 +30,17 @@ The compass follows the map bearing. Tap it to return to north. Sky respects red
 
 Touch browsers with vibration support have a **Haptic feedback** preference. On iPhones with WebKit switch support, **Switch haptics** uses native switches so the browser can provide feedback on direct taps. The hardware and the device's system settings determine whether feedback is felt.
 
-Under **Settings > Theme color**, choose Violet, Blue, Teal, Green, Amber or Rose. Sky saves the color on this device separately from the System, Light or Dark appearance setting. Blue is the default for new visitors. The palettes in `apps/sky/src/ui/palettes.ts` also control the selected aircraft ring.
+Choose System, Light or Dark in **Settings > Appearance**. Sky uses a single blue accent for navigation, switches, playback and selected aircraft. Aircraft altitude, warning and map colors retain their operational meaning.
 
 Sky follows [Apple Design Resources](https://developer.apple.com/design/resources/) for its visual hierarchy and interactions. The web theme in `apps/sky/src/ui/theme.css` uses the system font on Apple platforms. Inter is bundled for other devices, with its license in `apps/sky/public/Inter-OFL.txt`. Other scripts fall back to the device fonts. Sky draws its own line symbols in `src/ui/Symbol.svelte`.
 
 The Svelte controls in `src/ui` use native select, checkbox, date, time and range inputs. See `controls.css` for styling, including keyboard focus and high contrast behavior. Dialogs use Bits UI for focus management and dismissal. Altitude colors stay consistent across themes.
+
+## Playback performance
+
+The JavaScript replay reader uses a binary search on the ordered archive to find the start of its 60-second lookback. For windows with 16,384 to 1,048,576 observations, the worker also packs timestamps and aircraft IDs. Sky loads a WebAssembly reader in the background for repeated seeks. Normal playback starts in JavaScript and continues there if the optional module cannot load. Both readers keep the latest observation per aircraft in first-seen order.
+
+The compiled reader ships alongside its source. After editing `apps/sky/src/replay/seek.wat`, regenerate it with WABT from `apps/sky` using `wat2wasm src/replay/seek.wat -o src/replay/seek.wasm`. Run `pnpm test` to compare the readers.
 
 ## Build and test
 

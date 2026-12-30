@@ -272,6 +272,7 @@ try {
     timeout: 30000,
   });
   await checkClosed();
+  await expect(page.locator("#app")).toHaveAttribute("data-lenses", "");
   expect(requests).toEqual([]);
   await expect(page.locator(".map-credit")).not.toContainText("OpenFreeMap");
   const bearing = page.locator(".compass > g");
@@ -295,6 +296,15 @@ try {
   await expect(page.locator(".photo img")).toBeVisible();
   expect(requests).toEqual(["/api/v1/aircraft/800001/photo"]);
   await tap("Settings");
+  const glass = page.getByRole("switch", { name: "Reduce transparency" });
+  await glass.tap();
+  await expect(page.locator("#app")).not.toHaveAttribute("data-lenses", "", {
+    timeout: 12000,
+  });
+  await glass.tap();
+  await expect(page.locator("#app")).toHaveAttribute("data-lenses", "", {
+    timeout: 12000,
+  });
   await page.getByRole("switch", { name: "Haptic feedback" }).tap();
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem("sky.haptics")))

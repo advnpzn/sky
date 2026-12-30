@@ -1,6 +1,7 @@
 <script lang="ts">
   import Toggle from "./ui/Toggle.svelte";
   import { pulse } from "./ui/haptics.svelte";
+  import { mountLenses } from "./ui/lenses";
 
   import { onMount, untrack } from "svelte";
   import {
@@ -416,6 +417,7 @@
       map.on("error", (e) => console.warn("Map resource", e.error?.message));
       map.on("rotate", () => (bearing = map.getBearing()));
       map.on("style.load", setup);
+      const releaseLenses = mountLenses(map);
       map.on("idle", () => {
         if (ready) loadingStyle = false;
       });
@@ -455,7 +457,10 @@
             : "";
       });
       started = true;
-      return () => map.remove();
+      return () => {
+        releaseLenses();
+        map.remove();
+      };
     } catch {
       failed = true;
     }

@@ -22,7 +22,7 @@ export function pulse(event: MouseEvent) {
 export function tapFeedback(event: MouseEvent) {
   if (!(event.target instanceof Element)) return;
   const control = event.target.closest(
-    "button, summary, select, input[type=checkbox], input[type=radio]",
+    "button, summary, select, input[type=checkbox]",
   );
   // The sheet handles taps and gestures on pointerup, before click.
   if (

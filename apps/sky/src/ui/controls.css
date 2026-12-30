@@ -71,7 +71,7 @@
 .toggle input {
   cursor: pointer;
   flex: none;
-  accent-color: #34c759;
+  accent-color: var(--accent);
 }
 .toggle input:not([switch]) {
   width: 50px;
@@ -94,7 +94,7 @@
   transition: transform 240ms var(--ease);
 }
 .toggle input:not([switch]):checked {
-  background: #34c759;
+  background: var(--accent);
 }
 .toggle input:not([switch]):checked::before {
   transform: translateX(17px);
@@ -249,7 +249,10 @@ progress {
 .settings-group:has(.selector) {
   padding-top: 12px;
 }
-.settings-group > * + *:not(fieldset) {
+.settings-group .selector {
+  margin-bottom: 12px;
+}
+.settings-group > * + * {
   border-top: 1px solid var(--line);
 }
 .settings-group :is(.size-control, .diagnostic) {

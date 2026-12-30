@@ -93,15 +93,13 @@ try {
   await p.getByText("Unique aircraft").waitFor();
   await snap("stats");
   await p.getByRole("button", { name: "Settings", exact: true }).click();
-  await p.getByRole("radio", { name: "Teal" }).check();
-  await expect(p.locator("html")).toHaveAttribute("data-palette", "Teal");
+  await expect(p.getByRole("dialog").getByRole("radio")).toHaveCount(0);
   await p.getByRole("button", { name: "Dark", exact: true }).click();
   await expect(p.locator("html")).toHaveClass(/dark/);
   await snap("settings");
   await p.keyboard.press("Escape");
   await snap("night");
   await p.reload();
-  await expect(p.locator("html")).toHaveAttribute("data-palette", "Teal");
   await expect(p.locator("html")).toHaveClass(/dark/);
   expect(errors).toEqual([]);
 } finally {

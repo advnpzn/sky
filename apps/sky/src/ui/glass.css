@@ -6,22 +6,22 @@
   --frost: blur(18px) saturate(170%);
   --gleam: #ffffffed;
   --edge: #ffffff7d;
-  --reflect: #ffffff50;
-  --depth: #18284425;
+  --reflect: #ffffff77;
+  --depth: #23386039;
   --inset: #2031540f;
   --glaze: linear-gradient(
-    155deg,
+    150deg,
     var(--reflect),
-    transparent 40%,
-    transparent 70%,
+    transparent 28%,
+    transparent 73%,
     var(--reflect)
   );
   --rim:
     inset 0 1.25px 0 var(--gleam), inset 1px 0 0 var(--edge),
     inset -1px 0 0 var(--edge), inset 0 -1px 0 var(--edge);
   --lift:
-    var(--rim), inset 0 -3px 7px var(--inset), 0 7px 28px -6px var(--depth),
-    0 1px 4px var(--inset);
+    var(--rim), inset 0 -4px 9px var(--inset), inset 0 2px 6px var(--reflect),
+    0 8px 26px -7px var(--depth), 0 1px 4px var(--inset);
   --fill: color-mix(in srgb, var(--glass-color) 56%, transparent);
   --active-fill: color-mix(in srgb, var(--accent) 14%, var(--glass-color));
   --button-ink: color-mix(in srgb, var(--accent) 85%, var(--ink));
@@ -32,7 +32,7 @@
   --veil: 66%;
   --gleam: #ffffff48;
   --edge: #ffffff24;
-  --reflect: #ffffff10;
+  --reflect: #ffffff20;
   --depth: #0007;
   --inset: #0002;
   --fill: #ffffff0f;
@@ -46,7 +46,8 @@
 @media (prefers-reduced-transparency: reduce),
   (prefers-contrast: more),
   (forced-colors: active) {
-  :root {
+  :root,
+  :root.dark {
     --veil: 100%;
     --frost: none;
   }
@@ -54,7 +55,8 @@
 @supports not (
   (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
 ) {
-  :root {
+  :root,
+  :root.dark {
     --veil: 100%;
   }
 }
@@ -94,6 +96,52 @@ header > *,
   box-shadow: var(--lift);
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);
+}
+/* Keep the refracted contour in focus. On maps without the lens pass
+   the same surfaces retain their frosted background. */
+#app[data-lenses] :is(header > *, .stack, .show-sheet, .collapseBtn, .legend) {
+  background-color: color-mix(
+    in srgb,
+    var(--glass-color) calc(var(--veil) - 15%),
+    transparent
+  );
+  -webkit-backdrop-filter: blur(2px) saturate(140%);
+  backdrop-filter: blur(2px) saturate(140%);
+}
+#app[data-lenses] :is(.timeline, .layers, .map-credit) {
+  -webkit-backdrop-filter: blur(3px) saturate(138%);
+  backdrop-filter: blur(3px) saturate(138%);
+}
+#app[data-lenses] .panel {
+  -webkit-backdrop-filter: blur(6px) saturate(148%);
+  backdrop-filter: blur(6px) saturate(148%);
+}
+.actions,
+.stack {
+  position: relative;
+}
+/* Two opposing highlights follow the rim, leaving controls unobstructed. */
+@supports (mask-composite: exclude) {
+  :is(header > *, .surface, .stack)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    pointer-events: none;
+    padding: 1.25px;
+    background: linear-gradient(
+      141deg,
+      #fff 2%,
+      transparent 40%,
+      transparent 61%,
+      #ffffffcd
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
 }
 .brand,
 nav,
@@ -145,7 +193,8 @@ nav::before {
   transform: translateX(calc(var(--tab) * 100%));
   transition: transform 410ms cubic-bezier(0.2, 0.85, 0.23, 1.08);
   border-radius: inherit;
-  background: var(--glaze), var(--active-fill);
+  background:
+    var(--glaze), color-mix(in srgb, var(--active-fill) 87%, transparent);
   box-shadow:
     var(--rim),
     0 2px 6px var(--inset);
@@ -410,8 +459,6 @@ select {
   }
   .workspace[data-sheet="peek"] .panel {
     border-radius: 26px 26px 0 0;
-  }
-  .workspace[data-sheet="peek"] .panel {
     clip-path: inset(0 0 calc(100% - var(--peek)) 0 round 26px);
   }
   .workspace[data-dragging] .panel {
@@ -438,6 +485,8 @@ select {
     padding: 10px;
   }
   nav {
+    position: relative;
+    left: auto;
     --segment: clamp(64px, 11vw, 90px);
     padding: 3px;
   }
@@ -542,7 +591,8 @@ select {
 }
 .stats .statCards section:first-child {
   color: var(--button-ink);
-  background: var(--glaze), var(--active-fill);
+  background:
+    var(--glaze), color-mix(in srgb, var(--active-fill) 87%, transparent);
 }
 .stats .bars {
   justify-content: flex-start;

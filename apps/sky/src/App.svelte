@@ -1,8 +1,6 @@
 <script lang="ts">
   import Segmented from "./ui/Segmented.svelte";
   import Choice from "./ui/Choice.svelte";
-  import Palette from "./ui/Palette.svelte";
-  import { paletteFor } from "./ui/palettes";
   import Toggle from "./ui/Toggle.svelte";
   import Slider from "./ui/Slider.svelte";
   import Tip from "./ui/Tip.svelte";
@@ -39,6 +37,7 @@
     local,
     replayAt,
   } from "./data";
+  import { createSeek } from "./replay";
   import Playback from "./playback.worker?worker";
   import type SkyMap from "./Map.svelte";
   import AircraftImage from "./AircraftImage.svelte";
@@ -64,11 +63,9 @@
   });
   let tab = $state(0),
     theme = $state(pref("theme", "system")),
-    paletteName = $state<string>(paletteFor(pref("palette", "Blue")).name),
-    palette = $derived(paletteFor(paletteName)),
     systemDark = $state(matchMedia("(prefers-color-scheme: dark)").matches),
     dark = $derived(theme === "system" ? systemDark : theme === "dark");
-  const accent = $derived(dark ? palette.dark : palette.light);
+  const accent = $derived(dark ? "#66b0ff" : "#0064d2");
   let metric = $state(pref("units", "ft") === "m"),
     labels = $state(
       params.has("enableLabels") || pref("labels", "yes") === "yes",
@@ -146,6 +143,7 @@
     session = $state<Flight>(),
     historyPoints = $state.raw<Point[]>([]),
     buffer = $state.raw<Aircraft[]>([]),
+    seek = $state.raw<((ts: number) => Aircraft[]) | undefined>(),
     cursor = $state(0),
     playing = $state(false),
     rate = $state(5),
@@ -164,7 +162,8 @@
         const p = historyPoints.findLast((p) => p.ts <= cursor);
         return p && cursor - p.ts <= 60 ? [{ ...session, ...p }] : [];
       }
-      return cursor ? replayAt(buffer, cursor) : [];
+      if (!cursor) return [];
+      return seek ? seek(cursor) : replayAt(buffer, cursor);
     }
     if (tab !== 0 && tab !== 3) return [];
     return live.map((a) => {
@@ -238,6 +237,7 @@
     cursor = 0;
     playing = false;
     buffer = [];
+    seek = undefined;
     historyPoints = [];
     profile = undefined;
     playError = false;
@@ -470,7 +470,6 @@
   $effect(() => {
     for (const [key, value] of Object.entries({
       theme,
-      palette: paletteName,
       base,
       units: metric ? "m" : "ft",
       labels: labels ? "yes" : "no",
@@ -485,9 +484,7 @@
     const root = document.documentElement;
     root.classList.toggle("dark", dark);
     root.classList.toggle("opaque", reduceGlass);
-    root.dataset.palette = palette.name;
     root.style.setProperty("--accent", accent);
-    root.style.setProperty("--detail-color", palette.detail);
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute(
@@ -561,7 +558,19 @@
       if (data.key !== requested) return;
       loadingTrack = false;
       playError = !!data.error;
-      buffer = data.points || [];
+      const points: Aircraft[] = data.points || [];
+      buffer = points;
+      seek = undefined;
+      if (data.index) {
+        createSeek(points, data.index)
+          .then((reader) => {
+            // The visitor may have scrubbed into a different time window.
+            if (buffer === points) seek = reader;
+          })
+          .catch(() => {
+            /* Keep the JavaScript reader. */
+          });
+      }
       if (!data.error && !selection.length && buffer.some(located))
         map?.fit(buffer);
     };
@@ -1355,7 +1364,6 @@
               ["dark", "Dark"],
             ]}
           />
-          <Palette bind:value={paletteName} {dark} />
           <Toggle label="Reduce transparency" bind:checked={reduceGlass} />
         </div>
         <h3>Map</h3>

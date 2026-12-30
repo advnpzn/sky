@@ -169,9 +169,17 @@ export function color(a: Point["alt"]) {
 }
 export function replayAt(points: Aircraft[], ts: number) {
   const m = new Map<string, Aircraft>();
-  for (const p of points) {
-    if (p.ts > ts) break;
-    if (ts - p.ts <= 60) m.set(p.hex, p);
+  // /playback returns points ordered by timestamp, then session.
+  let low = 0,
+    high = points.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (points[mid].ts < ts - 60) low = mid + 1;
+    else high = mid;
+  }
+  for (let i = low; i < points.length && points[i].ts <= ts; i++) {
+    const p = points[i];
+    m.set(p.hex, p);
   }
   return [...m.values()];
 }
