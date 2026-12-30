@@ -1,0 +1,31 @@
+# Local state, archived observations and credentials
+.sky-data/
+*.db
+*.db-*
+*.sqlite*
+.env
+.env.*
+!.env.example
+fr24feed.ini
+*.key
+*.pem
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Web builds and browser tests
+node_modules/
+dist/
+test-results/
+playwright-report/
+coverage/
+
+# Local tooling
+*.log
+*.swp
+.DS_Store

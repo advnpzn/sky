@@ -1,0 +1,20 @@
+[Unit]
+Description=Sky web and archive API
+After=sky-recorder.service
+
+[Service]
+User=sky-archive
+WorkingDirectory=/opt/sky/backend
+Environment=SKY_WEB=/opt/sky/backend/dist
+ExecStart=/opt/sky/backend/.venv/bin/python -B -m sky.standalone
+UMask=0027
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadOnlyPaths=/var/lib/sky
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
