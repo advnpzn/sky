@@ -909,6 +909,7 @@
         {dark}
         {accent}
         phone={phone.current}
+        mapVisible={!phone.current || !expanded}
         compact={sideHidden}
         {covered}
         center={config.center}

@@ -59,9 +59,6 @@
 
 <style>
   .map-guide {
-    position: absolute;
-    bottom: 36px;
-    right: var(--pad);
     display: flex;
     align-items: center;
     padding: 6px 10px;
@@ -119,42 +116,9 @@
     border: 1.5px solid currentColor;
     border-top: 0;
   }
-  @media (min-width: 760px) and (height > 520px) {
-    :global(.replaying) .map-guide {
-      bottom: calc(var(--player) + 36px);
-    }
-  }
-  @media (width < 560px), (width < 760px) and (height > 520px) {
-    .map-guide {
-      left: 8px;
-      right: auto;
-      bottom: 8px;
-    }
-    :global([data-sheet="hidden"]) .map-guide {
-      bottom: 62px;
-    }
-  }
   @container map (height < 290px) {
     .map-guide {
-      inset: auto 4px 4px auto;
-      padding: 4px 6px;
-    }
-  }
-  @media (min-width: 560px) and (max-height: 520px) {
-    .map-guide {
-      inset: auto auto 4px 4px;
-      padding: 4px 6px;
-    }
-  }
-  @container map ((height < 290px) and (width < 460px)) or ((width < 460px) and (aspect-ratio > 1)) {
-    .altitude-key,
-    .map-guide:has([hidden]) {
-      display: none;
-    }
-    .altitude-key + .distance-scale {
-      border: 0;
-      margin: 0;
-      padding: 0;
+      padding: 4px 8px;
     }
   }
 </style>

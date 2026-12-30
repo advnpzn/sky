@@ -33,6 +33,7 @@
     center,
     zoom,
     phone,
+    mapVisible,
     compact,
     covered,
     scale,
@@ -55,6 +56,7 @@
     center: [number, number];
     zoom: number;
     phone: boolean;
+    mapVisible: boolean;
     compact: boolean;
     covered: number;
     scale: number;
@@ -74,6 +76,25 @@
     error = $state("");
   let fitted = false,
     previous = new Map<string, string>();
+  // Count the startup credit only while the map is exposed. The links
+  // remain available at any time in Settings > About Sky.
+  let creditExpired = $state(false);
+  $effect(() => {
+    if (!mountedMap || !mapVisible || creditExpired) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const start = () => {
+      clearTimeout(timer);
+      if (!document.hidden)
+        timer = setTimeout(() => (creditExpired = true), 5500);
+    };
+    start();
+    document.addEventListener("visibilitychange", start);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", start);
+    };
+  });
+
   let bearing = $state(0);
   let needle = $state<SVGGElement>();
   function resetBearing() {
@@ -607,22 +628,24 @@
     <progress class="mapProgress" aria-label="Loading map"></progress>
   {/if}
   {#if error}<span class="mapError">{error}</span>{/if}
-  {#if mountedMap && (showAltitude || showScale)}
-    <MapGuide map={mountedMap} {metric} {showAltitude} {showScale} />
-  {/if}
-  <div class="map-credit">
-    {#if raster}<span>Fallback map</span>{:else}
-      <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">
-        &copy; OpenMapTiles
-      </a>
+  <div class="map-key">
+    {#if mountedMap && (showAltitude || showScale)}
+      <MapGuide map={mountedMap} {metric} {showAltitude} {showScale} />
     {/if}
-    <a
-      href="https://www.openstreetmap.org/copyright"
-      target="_blank"
-      rel="noreferrer"
-    >
-      &copy; OpenStreetMap
-    </a>
+    <div class="map-credit" data-expired={creditExpired || undefined}>
+      {#if raster}<span>Fallback map</span>{:else}
+        <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">
+          &copy; OpenMapTiles
+        </a>
+      {/if}
+      <a
+        href="https://www.openstreetmap.org/copyright"
+        target="_blank"
+        rel="noreferrer"
+      >
+        &copy; OpenStreetMap
+      </a>
+    </div>
   </div>
   <aside class="tools">
     <div class="stack">

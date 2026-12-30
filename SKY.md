@@ -24,7 +24,7 @@ Sky uses floating navigation, controls and panels over a continuous map. Open **
 
 Panels and map controls use a soft background blur with translucent fills. Menus have a stronger tint to keep overlapping text legible. **Settings > Appearance > Reduce transparency** makes them solid. Sky respects browser preferences for reduced transparency, increased contrast and reduced motion.
 
-The altitude key matches aircraft colors. The distance scale follows zoom and latitude, in nautical miles for aviation units or kilometers and meters for metric. Toggle either in **Settings > Map**. Compact views prioritize the distance scale when both guides cannot fit. **Settings > Keyboard shortcuts** lists keys and their actions.
+The altitude key matches aircraft colors. The distance scale follows zoom and latitude, in nautical miles for aviation units or kilometers and meters for metric. Toggle either in **Settings > Map**. On phones both guides sit below the Sky logo. When the map is short, they move to its lower edge to leave room for zoom and replay controls. **Settings > Keyboard shortcuts** lists keys and their actions.
 
 On phones, Live opens with the map filling the space between the header and navigation. Tap **Live aircraft** to open the list or drag the button up for a partial view. Drag the panel handle down or tap the down arrow to hide it. Reopening the panel preserves the selected flight and playback position.
 
@@ -32,7 +32,7 @@ Open **Map layers** to choose Positron, Bright, Liberty, Dark or Fiord from [Ope
 
 Settings opens below the gear and the calendar opens beside its field on desktop. Both slide up from the bottom on narrow screens. The repository link in About uses [GitHub's Octicons mark](https://github.com/primer/octicons) under the MIT license in `apps/sky/public/Octicons-LICENSE.txt`.
 
-The compass follows the map bearing. Tap it to return to north. Sky respects reduced motion. Map credits are in **Settings > About Sky**, with linked OpenMapTiles and OpenStreetMap credits in the map corner.
+The compass follows the map bearing. Tap it to return to north. Sky respects reduced motion. Map credits appear briefly at startup. The full provider and license links are always available in **Settings > About Sky**.
 
 Press and slide across tabs or grouped buttons to preview a choice. Release to select it or move outside to cancel. On touch screens, hold a dropdown briefly to slide to an option. Sliders follow the pointer continuously and settle on the closest step. Supported devices use separate vibration patterns for options, slider steps and endpoints.
 

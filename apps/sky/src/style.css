@@ -223,10 +223,20 @@ nav .active .tab-icon {
   margin: 0;
   pointer-events: none;
 }
+/* Keep both guides together at the edge of the visible map, including
+   while the playback timeline or an aircraft sheet is open. */
+.map-key {
+  position: absolute;
+  right: var(--pad);
+  bottom: var(--pad);
+  pointer-events: none;
+}
 .map-credit {
   position: absolute;
-  bottom: 4px;
-  right: 6px;
+  bottom: calc(100% + 6px);
+  right: 0;
+  width: max-content;
+  pointer-events: auto;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -235,6 +245,18 @@ nav .active .tab-icon {
   background: color-mix(in srgb, var(--surface) 94%, transparent);
   border-radius: 12px;
   font: 400 11px/24px var(--body);
+}
+.map-credit[data-expired]:not(:hover, :focus-within) {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .map-credit[data-expired]:not(:hover, :focus-within) {
+    transition:
+      opacity 220ms ease,
+      visibility 0s 220ms;
+  }
 }
 .map-credit a:hover,
 .credits a {
@@ -1300,17 +1322,34 @@ th button {
     transform: translate(-50%, -50%);
     width: min(320px, 100% - 24px);
   }
-  .map-credit {
-    inset: 10px auto auto 8px;
-    max-width: calc(100% - 76px);
-    line-height: 16px;
-    padding: 4px 8px;
+}
+@media (min-width: 760px) and (height > 520px) {
+  .replaying .map-key {
+    bottom: calc(var(--player) + 36px);
+  }
+  @container map (height < 550px) {
+    .replaying .map-key {
+      right: calc(var(--pad) + 68px);
+    }
+  }
+}
+@media (width < 560px), (width < 760px) and (height > 520px) {
+  @container map (height >= 290px) {
+    .map-key {
+      inset: var(--pad) auto auto var(--pad);
+    }
+    .map-credit {
+      inset: calc(100% + 6px) auto auto 0;
+    }
   }
 }
 @media (min-width: 560px) and (max-height: 520px) {
-  .workspace .map-credit {
-    inset: auto 4px 4px auto;
-    max-width: calc(100% - 8px);
+  .map-key {
+    inset: auto auto 6px 6px;
+  }
+  .map-credit {
+    left: 0;
+    right: auto;
   }
 }
 @container map (height < 290px) {
@@ -1330,9 +1369,8 @@ th button {
     height: 44px;
     padding: 10px;
   }
-  .map-credit {
-    inset: auto auto 3px 4px;
-    max-width: calc(100% - 8px);
+  .map-key {
+    bottom: 6px;
   }
 }
 @media (max-width: 375px) {

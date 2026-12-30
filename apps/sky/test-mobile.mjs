@@ -202,6 +202,31 @@ try {
             problems.push(["map key overlaps", node.className, key, r]);
         }
       }
+      if (guide && getComputedStyle(guide).visibility === "visible") {
+        const area = document
+          .querySelector(".mapWindow")
+          .getBoundingClientRect();
+        const box = guide.getBoundingClientRect();
+        if (
+          area.width < 560 &&
+          innerWidth < 560 &&
+          area.height >= 290 &&
+          (box.left > area.left + 16 || box.top > area.top + 16)
+        )
+          problems.push("Map key is outside the top left corner");
+        if (
+          box.left < area.left ||
+          box.top < area.top ||
+          box.right > area.right ||
+          box.bottom > area.bottom
+        )
+          problems.push("Map key outside visible map");
+        if (
+          !guide.querySelector(".altitude-key").offsetWidth ||
+          !guide.querySelector(".distance-scale").offsetWidth
+        )
+          problems.push("One of the map guides is missing");
+      }
       const clock = document.querySelector(".timeline b span:last-child");
       if (clock && clock.getClientRects().length > 1)
         problems.push("Clock split across lines");
@@ -320,7 +345,7 @@ try {
     await brand.evaluate((el) => getComputedStyle(el, "::after").content),
   ).toBe("none");
   expect(requests).toEqual([]);
-  await expect(page.locator(".map-credit")).not.toContainText("OpenFreeMap");
+  await expect(page.locator(".map-credit")).toBeHidden({ timeout: 8500 });
   const bearing = page.locator(".compass > g");
   await page.locator(".map canvas").press("Shift+ArrowRight");
   await expect(bearing).toHaveAttribute(
@@ -391,6 +416,14 @@ try {
   const n = await page.evaluate(() => window.pulses.length);
   await page.getByText("About Sky", { exact: true }).tap();
   await expect(page.locator(".credits a").first()).toHaveText("OpenFreeMap");
+  for (const [label, url] of [
+    ["OpenMapTiles", "https://openmaptiles.org/"],
+    ["OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
+  ]) {
+    await expect(
+      page.getByRole("link", { name: label, exact: true }),
+    ).toHaveAttribute("href", url);
+  }
   await expect(
     page.getByRole("button", { name: "Close settings" }),
   ).toBeInViewport();
