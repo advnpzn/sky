@@ -760,7 +760,7 @@
 <Tip />
 <header>
   <button class="brand" onclick={() => navigate(0)}>
-    <img alt="" src="./sky-flight.svg" /><b>{config.name}</b>
+    <img alt="" src="./sky-flight.svg?v=blue" /><b>{config.name}</b>
   </button>
   <nav aria-label="Main navigation" style:--tab={tab}>
     {#each tabs as item, i}
