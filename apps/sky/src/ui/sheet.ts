@@ -74,6 +74,15 @@ export function dragSheet(
   );
   button.addEventListener("lostpointercapture", reset, options);
   button.addEventListener("pointercancel", reset, options);
+  // Settling on pointerup can make this handle inert before the browser
+  // synthesizes a click. Cancel that click before it lands on the map below.
+  button.addEventListener(
+    "touchend",
+    (e) => {
+      if (handled && e.cancelable) e.preventDefault();
+    },
+    { ...options, passive: false },
+  );
   button.addEventListener(
     "click",
     (e) => {

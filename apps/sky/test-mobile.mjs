@@ -184,6 +184,11 @@ try {
     });
     expect(blocked, `Controls at ${width}x${height}`).toEqual([]);
   }
+  // Tapping a sheet handle must never also select a marker underneath it.
+  await page.locator(".map canvas").evaluate((canvas) => {
+    window.mapClicks = 0;
+    canvas.addEventListener("click", () => window.mapClicks++, true);
+  });
   for (const [width, height] of sizes) {
     await checkLayout(width, height);
     if (width < height) {
@@ -204,6 +209,7 @@ try {
     }
     await expect(page.locator(".tools")).toBeVisible();
   }
+  expect(await page.evaluate(() => window.mapClicks)).toBe(0);
   await checkLayout(320, 568);
   await tap("Play");
   await tap("Pause");
