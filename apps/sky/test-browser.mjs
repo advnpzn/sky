@@ -107,11 +107,9 @@ try {
   await expect(sidebar).toHaveCSS("width", before + "px");
   await p.getByRole("button", { name: "Filters", exact: true }).click();
   const filters = p.locator(".filters");
-  await filters.locator("md-outlined-select").click();
   await filters
-    .locator("md-select-option")
-    .filter({ hasText: "ADS-B" })
-    .click();
+    .getByRole("combobox", { name: "Source" })
+    .selectOption({ label: "ADS-B" });
   await expect(p.locator(".count")).toHaveText("49");
   await filters.getByRole("spinbutton").first().fill("40000");
   await expect(p.locator(".count")).toHaveText("0");
@@ -130,8 +128,12 @@ try {
   await expect(p.locator("tbody tr")).toHaveCount(50);
   await p.keyboard.press("Escape");
   await p.getByRole("button", { name: "Settings", exact: true }).click();
-  await expect(p.getByText("Keyboard shortcuts")).toBeVisible();
-  await expect(p.getByRole("radio", { name: "Violet" })).toBeChecked();
+  const settings = p.getByRole("dialog", { name: "Settings" });
+  await expect(settings.getByText("Keyboard shortcuts")).toBeVisible();
+  await expect(
+    p.getByRole("dialog", { name: "Tracked aircraft" }),
+  ).toBeHidden();
+  await expect(p.getByRole("radio", { name: "Blue" })).toBeChecked();
   async function checkPalettes() {
     const colors = new Set();
     for (const name of ["Violet", "Blue", "Green", "Amber", "Rose", "Teal"]) {
@@ -139,9 +141,7 @@ try {
       await radio.check();
       await expect(p.locator("html")).toHaveAttribute("data-palette", name);
       colors.add(
-        await p
-          .locator(".modal")
-          .evaluate((el) => getComputedStyle(el).backgroundColor),
+        await settings.evaluate((el) => getComputedStyle(el).backgroundColor),
       );
     }
     expect(colors.size).toBe(6);
@@ -153,14 +153,21 @@ try {
   await expect(sidebar).toHaveCSS("backdrop-filter", "none");
   await transparency.click();
   await expect(p.locator("html")).not.toHaveClass(/opaque/);
-  const labels = p
-    .locator(".modal md-switch")
-    .filter({ has: p.getByRole("switch", { name: "Flight labels" }) });
-  const wasSelected = await labels.evaluate((el) => el.selected);
+  const labels = settings.getByRole("switch", { name: "Flight labels" });
+  const wasSelected = await labels.isChecked();
   await labels.click();
-  await expect(labels).toHaveJSProperty("selected", !wasSelected);
-  await p.locator(".modal md-outlined-select").first().click();
-  await p.locator("md-select-option").filter({ hasText: "Dark" }).click();
+  await expect(labels).toBeChecked({ checked: !wasSelected });
+  const units = settings.getByRole("combobox", { name: "Units" });
+  await units.selectOption({ label: "Metric" });
+  await expect
+    .poll(() => p.evaluate(() => localStorage.getItem("sky.units")))
+    .toBe("m");
+  await units.selectOption({ label: "Feet and knots" });
+  const scale = settings.getByRole("slider", { name: "Aircraft size" });
+  const size = await scale.inputValue();
+  await scale.press("ArrowRight");
+  await expect(scale).not.toHaveValue(size);
+  await settings.getByRole("button", { name: "Dark", exact: true }).click();
   await expect(p.locator("html")).toHaveClass(/dark/);
   await checkPalettes();
   await p.keyboard.press("ArrowRight");

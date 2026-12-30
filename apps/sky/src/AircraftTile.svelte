@@ -69,7 +69,6 @@
     {/if}
   </span>
   <button class="tile-open" onclick={open}>
-    <md-ripple></md-ripple>
     <span><strong>{title}</strong><small>{subtitle}</small></span>
     {#if primary}<span class="ml-auto text-right">
         <b>{primary}</b><small>{secondary}</small>

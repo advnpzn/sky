@@ -12,8 +12,7 @@
     "e2e": "node smoke.mjs"
   },
   "dependencies": {
-    "@material-symbols/svg-400": "^0.51.0",
-    "@material/web": "^2.5.0",
+    "@fontsource-variable/inter": "6.0.1",
     "bits-ui": "^2.24.4",
     "idb-keyval": "^6.3.0",
     "maplibre-gl": "^6.23.1",

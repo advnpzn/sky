@@ -22,7 +22,7 @@ Check `curl -fsS http://127.0.0.1:8787/api/v1/health`. A delayed state means the
 
 Sky uses floating navigation, controls and panels over a continuous map. Open **Statistics** to expand the left panel without losing the map position. Drag the right edge of the panel on desktop to set separate widths for statistics and flights. Double-click the edge to restore the default width. Short date ranges show daily peaks, while longer ranges show a calendar. Selecting a live aircraft on the map returns to Live.
 
-The Liquid Glass appearance uses CSS in `apps/sky/src/ui/glass.css` on top of Svelte and Material Web controls. Large surfaces share the backdrop effect with their inner cards. Use **Settings > Reduce transparency** for solid surfaces. Sky also respects browser preferences for reduced transparency, increased contrast and reduced motion.
+The Liquid Glass appearance uses CSS in `apps/sky/src/ui/glass.css` with Svelte and native browser controls. Large surfaces share the backdrop effect with their inner cards. Use **Settings > Reduce transparency** for solid surfaces. Sky also respects browser preferences for reduced transparency, increased contrast and reduced motion.
 
 On phones, Live opens with the map filling the space between the header and navigation. Tap **Live aircraft** to open the list or drag the button up for a partial view. Drag the panel handle down or tap the down arrow to hide it. Reopening the panel preserves the selected flight and playback position.
 
@@ -30,11 +30,11 @@ The compass follows the map bearing. Tap it to return to north. Sky respects red
 
 Touch browsers with vibration support have a **Haptic feedback** preference. On iPhones with WebKit switch support, **Switch haptics** uses native switches so the browser can provide feedback on direct taps. The hardware and the device's system settings determine whether feedback is felt.
 
-Under **Settings > Theme color**, choose Violet, Blue, Teal, Green, Amber or Rose. Sky saves the color on this device separately from the System, Light or Dark appearance setting. Violet is the default. The palettes in `apps/sky/src/ui/palettes.ts` also control the selected aircraft ring.
+Under **Settings > Theme color**, choose Violet, Blue, Teal, Green, Amber or Rose. Sky saves the color on this device separately from the System, Light or Dark appearance setting. Blue is the default for new visitors. The palettes in `apps/sky/src/ui/palettes.ts` also control the selected aircraft ring.
 
-The theme is in `apps/sky/src/ui/theme.css`. It defines light and dark color roles, typography and component tokens. The local Google Sans variable font uses optical size 18 for headings and 17 for the Google Sans Text body style. The browser preloads the Latin subset and can load the full font for other scripts. Material Symbols are bundled as individual rounded SVGs. The font and Material license files ship in `apps/sky/public`.
+Sky follows [Apple Design Resources](https://developer.apple.com/design/resources/) for its visual hierarchy and interactions. The web theme in `apps/sky/src/ui/theme.css` uses the system font on Apple platforms. Inter is bundled for other devices, with its license in `apps/sky/public/Inter-OFL.txt`. Other scripts fall back to the device fonts. Sky draws its own line symbols in `src/ui/Symbol.svelte`.
 
-Register individual Material Web controls in `src/ui/material.ts`. Svelte components handle navigation, map controls, segmented buttons and tooltips. Dialogs use Bits UI for keyboard focus and dismissal. The browser provides the date, time and replay speed pickers. Altitude colors stay consistent across themes.
+The Svelte controls in `src/ui` use native select, checkbox, date, time and range inputs. See `controls.css` for styling, including keyboard focus and high contrast behavior. Dialogs use Bits UI for focus management and dismissal. Altitude colors stay consistent across themes.
 
 ## Build and test
 

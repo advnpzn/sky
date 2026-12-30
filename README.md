@@ -42,7 +42,7 @@ For automatic startup and scheduled backups on Debian, see the [managed installa
 
 | Path | Purpose |
 | --- | --- |
-| [apps/sky](apps/sky) | Svelte 5, TypeScript, MapLibre, Material Web and Vite |
+| [apps/sky](apps/sky) | Svelte 5, TypeScript, MapLibre, native web controls and Vite |
 | [apps/backend](apps/backend) | Python recorder, SQLite archive and read-only FastAPI endpoints |
 | [deploy](deploy) | Systemd services, backups and Pi installation |
 | [deploy/receiver](deploy/receiver) | stream1090, readsb and Flightradar24 integration |

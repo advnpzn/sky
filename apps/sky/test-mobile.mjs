@@ -149,7 +149,7 @@ try {
     const blocked = await page.evaluate(() => {
       const problems = [];
       for (const node of document.querySelectorAll(
-        "header button, .tools button, .map-credit a, .timeline button, .timeline select, .timeline md-slider, .grip, .hide-sheet, .show-sheet, .collapseBtn",
+        "header button, .tools button, .map-credit a, .timeline button, .timeline select, .timeline input[type=range], .grip, .hide-sheet, .show-sheet, .collapseBtn",
       )) {
         const r = node.getBoundingClientRect();
         if (!r.width || getComputedStyle(node).visibility === "hidden")
@@ -207,7 +207,7 @@ try {
   await checkLayout(320, 568);
   await tap("Play");
   await tap("Pause");
-  const slider = timeline.locator("md-slider");
+  const slider = timeline.locator("input[type=range]");
   const time = await slider.evaluate((node) => node.value);
   await tap("Hide panel");
   await checkClosed();
@@ -296,6 +296,9 @@ try {
   const n = await page.evaluate(() => window.pulses.length);
   await page.getByText("About Sky", { exact: true }).tap();
   await expect(page.locator(".credits a").first()).toHaveText("OpenFreeMap");
+  await expect(
+    page.getByRole("button", { name: "Close settings" }),
+  ).toBeInViewport();
   await tap("Close settings");
   await tap("Reset bearing");
   expect(await page.evaluate(() => window.pulses.length)).toBe(n);

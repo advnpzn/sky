@@ -241,6 +241,5 @@
         </table>
       </div>
     </section>
-  {:else}<md-linear-progress indeterminate aria-label="Loading statistics"
-    ></md-linear-progress>{/if}
+  {:else}<progress aria-label="Loading statistics"></progress>{/if}
 </div>

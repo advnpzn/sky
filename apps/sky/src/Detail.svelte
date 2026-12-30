@@ -90,7 +90,6 @@
 <div class="detail">
   <div class="flex items-center gap-1">
     <button class="text mr-auto" onclick={back}>
-      <md-ripple></md-ripple>
       <Symbol name="arrow_back" />Back
     </button><button
       aria-label="Save aircraft"
@@ -98,14 +97,13 @@
       aria-pressed={saved}
       onclick={toggle}
     >
-      <md-ripple></md-ripple>
       <Symbol name="star" filled={saved} />
     </button><button
       aria-label="Copy link"
       data-tip="Copy link"
       onclick={share}
     >
-      <md-ripple></md-ripple><Symbol name="share" />
+      <Symbol name="share" />
     </button>
   </div>
   <AircraftImage {a} {photos} />
@@ -121,7 +119,6 @@
     </h2>
     <small>Reported route from ADSBdb</small>{/if}
   <button class="link" onclick={profile}>
-    <md-ripple></md-ripple>
     {a.reg || a.hex.toUpperCase()} / {a.model || a.type || "Aircraft profile"}
   </button>
   <div class="metrics">
@@ -129,24 +126,21 @@
       <div><small>{pair[0]}</small><strong>{pair[1]}</strong></div>{/each}
   </div>
   <div class="detail-actions">
-    <!-- Material Web delegates keyboard interaction to its internal native button. -->
-    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-    <md-filled-tonal-button
+    <button
+      class="soft"
       aria-pressed={follow}
       onclick={() => (follow = !follow)}
     >
-      <span slot="icon"><Symbol name="my_location" size={18} /></span>Follow
-    </md-filled-tonal-button>
-    <!-- Material Web delegates keyboard interaction to its internal native button. -->
-    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-    <md-filled-tonal-button
+      <Symbol name="my_location" size={18} />Follow
+    </button>
+
+    <button
+      class="soft"
       aria-pressed={isolate}
       onclick={() => (isolate = !isolate)}
     >
-      <span slot="icon">
-        <Symbol name="center_focus_strong" size={18} />
-      </span>Isolate
-    </md-filled-tonal-button>
+      <Symbol name="center_focus_strong" size={18} />Isolate
+    </button>
   </div>
   {#if points.length > 1}
     <Choice

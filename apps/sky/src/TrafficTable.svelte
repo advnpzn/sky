@@ -63,7 +63,6 @@
                 key = k;
               }}
             >
-              <md-ripple></md-ripple>
               {k}
             </button>
           </th>{/each}
@@ -78,12 +77,9 @@
     </tbody>
   </table>
 </div>
-<button disabled={!page} onclick={() => page--}>
-  <md-ripple></md-ripple>Previous
-</button><button
+<button disabled={!page} onclick={() => page--}> Previous </button><button
   disabled={(page + 1) * 50 >= rows.length}
   onclick={() => page++}
 >
-  <md-ripple></md-ripple>
   Next
 </button>

@@ -30,7 +30,7 @@
 <style>
   fieldset {
     position: relative;
-    margin-block: 16px;
+    margin-block: 8px 4px;
     min-width: 0;
   }
   legend {
@@ -67,7 +67,7 @@
     width: min(36px, 76%);
     aspect-ratio: 1;
     border-radius: 50%;
-    color: var(--md-sys-color-on-primary);
+    color: var(--primary-text);
     background: linear-gradient(155deg, #fff4, transparent 60%), var(--sample);
     box-shadow:
       inset 0 1px 2px #fff9,

@@ -2,7 +2,7 @@
    panel uses translucent fills so long lists share a single blur. */
 :root {
   --glass-color: color-mix(in srgb, var(--accent) 3%, white);
-  --veil: 50%;
+  --veil: 49%;
   --frost: blur(18px) saturate(170%);
   --gleam: #ffffffed;
   --edge: #ffffff7d;
@@ -26,40 +26,6 @@
   --active-fill: color-mix(in srgb, var(--accent) 14%, var(--glass-color));
   --button-ink: color-mix(in srgb, var(--accent) 85%, var(--ink));
   --motion: 360ms cubic-bezier(0.22, 0.82, 0.22, 1);
-  --md-slider-active-track-height: 6px;
-  --md-slider-inactive-track-height: 6px;
-  --md-slider-handle-height: 26px;
-  --md-slider-handle-width: 26px;
-  --md-slider-handle-shape: 50%;
-  --md-slider-handle-color: var(--glass-color);
-  --md-slider-inactive-track-color: color-mix(
-    in srgb,
-    var(--sub) 17%,
-    transparent
-  );
-  --md-switch-track-height: 30px;
-  --md-switch-track-width: 50px;
-  --md-switch-track-outline-width: 0;
-  --md-switch-handle-width: 24px;
-  --md-switch-handle-height: 24px;
-  --md-switch-selected-handle-width: 24px;
-  --md-switch-selected-handle-height: 24px;
-  --md-switch-handle-color: white;
-  --md-switch-selected-handle-color: white;
-  --md-switch-track-color: color-mix(in srgb, var(--sub) 32%, transparent);
-  --md-menu-container-shape: 22px;
-  --md-outlined-select-text-field-container-shape: 18px;
-  --md-outlined-text-field-container-shape: 18px;
-  --md-outlined-select-text-field-outline-color: transparent;
-  --md-outlined-text-field-outline-color: transparent;
-  --md-filter-chip-container-shape: 100px;
-  --md-filter-chip-outline-width: 0;
-  --md-filter-chip-selected-container-color: var(--active-fill);
-  --md-filter-chip-selected-label-text-color: var(--button-ink);
-  --md-filter-chip-selected-leading-icon-color: var(--button-ink);
-  --md-filled-tonal-button-container-color: transparent;
-  --md-filled-tonal-button-label-text-color: var(--button-ink);
-  --md-filled-tonal-button-icon-color: var(--button-ink);
 }
 :root.dark {
   --glass-color: color-mix(in srgb, var(--accent) 7%, #12151b);
@@ -72,7 +38,6 @@
   --fill: #ffffff0f;
   --active-fill: color-mix(in srgb, var(--accent) 21%, var(--glass-color));
   --button-ink: color-mix(in srgb, var(--accent) 75%, white);
-  --md-slider-handle-color: white;
 }
 :root.opaque {
   --veil: 100%;
@@ -150,7 +115,7 @@ nav,
 .brand b {
   font-size: 25px;
   font-weight: 600;
-  letter-spacing: -0.7px;
+  letter-spacing: -0.85px;
 }
 .actions {
   padding: 4px;
@@ -165,7 +130,7 @@ nav .active .tab-icon {
   color: var(--ink);
 }
 nav {
-  --segment: 112px;
+  --segment: 115px;
   display: grid;
   grid-template-columns: repeat(4, var(--segment));
   padding: 5px;
@@ -193,7 +158,7 @@ nav button {
   gap: 6px;
   border-radius: 100px;
   color: var(--ink);
-  font: 500 14px/18px var(--body);
+  font: 550 14px/18px var(--body);
 }
 nav button.active {
   color: var(--button-ink);
@@ -204,7 +169,7 @@ nav button.active {
   height: 24px;
 }
 .tab-icon .symbol {
-  scale: 0.89;
+  scale: 0.94;
 }
 .panel,
 .modal,
@@ -244,8 +209,8 @@ nav button.active {
 .panelHeading h1,
 .stats h1,
 .modal [data-dialog-title] {
-  font: 620 24px/30px var(--display);
-  letter-spacing: -0.7px;
+  font: 700 26px/32px var(--display);
+  letter-spacing: -0.85px;
 }
 h1,
 h2,
@@ -256,18 +221,19 @@ h2,
 .scroll h2 {
   font-size: 18px;
   line-height: 24px;
-  font-weight: 560;
+  font-weight: 650;
 }
 .search,
 .soft,
 .search-row .soft,
 .playback-actions :is(button, select),
-.filters md-outlined-text-field,
-md-outlined-select,
-md-filter-chip,
-md-filled-tonal-button,
 .modal .soft,
-input:not([type="search"], [type="radio"], [switch]),
+input:is(
+  [type="number"],
+  [type="text"],
+  [type="date"],
+  [type="datetime-local"]
+),
 select {
   background: var(--glaze), var(--fill);
   border: none;
@@ -288,9 +254,6 @@ select {
   color: var(--button-ink);
 }
 .soft,
-md-filter-chip,
-md-filled-button,
-md-filled-tonal-button,
 .search-row .soft,
 .playback-actions button,
 .playback-actions select,
@@ -300,28 +263,14 @@ md-filled-tonal-button,
 .fallback span {
   border-radius: 99px;
 }
-md-filter-chip,
-md-filled-button,
-md-filled-tonal-button {
-  display: inline-flex;
-}
-md-filled-button {
-  background: var(--accent);
-  --md-filled-button-container-color: transparent;
-}
 .primary,
 .playback-actions .primary,
-.search-row .soft.active,
-md-filled-button {
-  color: var(--md-sys-color-on-primary);
+.search-row .soft.active {
+  color: var(--primary-text);
   background: linear-gradient(180deg, #fff2, transparent 70%), var(--accent);
   box-shadow:
     inset 0 1px 2px #fff7,
     0 2px 7px var(--depth);
-}
-md-outlined-text-field,
-md-outlined-select {
-  border-radius: 18px;
 }
 .layers button[aria-pressed="true"],
 .badge:not(.recorded),
@@ -330,7 +279,6 @@ md-outlined-select {
   background: var(--active-fill);
   color: var(--button-ink);
 }
-.row,
 .empty,
 .chart,
 .metrics > div,
@@ -338,14 +286,6 @@ md-outlined-select {
 .tableScroll {
   background: var(--fill);
   box-shadow: var(--rim);
-}
-.panel .row {
-  margin-top: 7px;
-  border-radius: 20px;
-}
-.row:hover,
-.row:focus-within {
-  background: var(--active-fill);
 }
 .tile-image {
   border-radius: 14px;
@@ -365,6 +305,8 @@ md-outlined-select {
 }
 .modal {
   scrollbar-width: thin;
+}
+.modal[data-state="open"] {
   animation: present 240ms var(--ease);
 }
 .tableScroll {
@@ -554,29 +496,6 @@ md-outlined-select {
   font-size: 13px;
   line-height: 18px;
 }
-.segments {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  background: color-mix(in srgb, var(--sub) 10%, transparent);
-  box-shadow: inset 0 1px 3px var(--inset);
-  border-radius: 22px;
-  padding: 3px;
-}
-.segments button {
-  font-size: 13px;
-  min-height: 38px;
-  padding: 4px;
-  color: var(--ink);
-  white-space: nowrap;
-}
-.segments button[aria-pressed="true"] {
-  background: var(--glaze), var(--glass-color);
-  color: var(--button-ink);
-  box-shadow:
-    var(--rim),
-    0 2px 5px var(--inset);
-  font-weight: 650;
-}
 .stats-dates,
 .statCards,
 .rank-grid {
@@ -590,7 +509,8 @@ md-outlined-select {
   font-size: 14px;
 }
 .stats-dates input {
-  font-size: 14px;
+  font-size: 16px;
+  padding-inline: 8px;
   width: 100%;
 }
 .stats section {
@@ -610,7 +530,7 @@ md-outlined-select {
 .statCards strong {
   display: block;
   margin-top: 5px;
-  font: 600 clamp(18px, 5.5cqi, 27px)/1.25 var(--display);
+  font: 660 clamp(18px, 5.5cqi, 27px)/1.25 var(--display);
   letter-spacing: -0.65px;
   overflow-wrap: anywhere;
 }
@@ -707,12 +627,6 @@ md-outlined-select {
   font-size: 12px;
 }
 @container pane (width < 412px) {
-  .segments {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .segments button {
-    min-height: 44px;
-  }
   .rank-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -727,10 +641,12 @@ md-outlined-select {
     gap: 4px;
   }
 }
-@container pane (width < 330px) {
+@container pane (width < 380px) {
   .stats-dates {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+@container pane (width < 330px) {
   .statCards p .symbol,
   .peak-title .symbol {
     display: none;

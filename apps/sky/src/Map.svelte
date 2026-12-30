@@ -466,11 +466,7 @@
   </p>
 {:else}
   {#if loadingStyle}
-    <md-linear-progress
-      class="mapProgress"
-      indeterminate
-      aria-label="Loading map"
-    ></md-linear-progress>
+    <progress class="mapProgress" aria-label="Loading map"></progress>
   {/if}
   {#if error}<span class="mapError">{error}</span>{/if}
   <div class="map-credit">
@@ -494,14 +490,12 @@
         data-tip="Zoom in"
         onclick={() => map.zoomIn()}
       >
-        <md-ripple></md-ripple>
         <Symbol name="add" />
       </button><button
         aria-label="Zoom out"
         data-tip="Zoom out"
         onclick={() => map.zoomOut()}
       >
-        <md-ripple></md-ripple>
         <Symbol name="remove" />
       </button>
     </div>
@@ -514,14 +508,12 @@
           fit();
         }}
       >
-        <md-ripple></md-ripple>
         <Symbol name="my_location" />
       </button><button
         aria-label="Reset bearing"
         data-tip="Reset bearing"
         onclick={resetBearing}
       >
-        <md-ripple></md-ripple>
         <svg
           class="compass"
           width="24"
@@ -549,10 +541,9 @@
         aria-label="Map layers"
         data-tip="Map layers"
         aria-expanded={menu}
-        class={["", { active: menu }]}
+        class={{ active: menu }}
         onclick={() => (menu = !menu)}
       >
-        <md-ripple></md-ripple>
         <Symbol name="layers" filled={menu} />
       </button>
     </div>
@@ -563,7 +554,6 @@
             aria-pressed={base === option[0]}
             onclick={() => (base = option[0])}
           >
-            <md-ripple></md-ripple>
             {option[1]}{#if base === option[0]}<Symbol name="check" />{/if}
           </button>{/each}
         <Toggle label="Flight labels" bind:checked={labels} />

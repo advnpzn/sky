@@ -38,15 +38,12 @@ try {
     });
   }
   await p.evaluate(() => document.fonts.ready);
-  const fonts = await p.evaluate(() =>
-    Array.from(document.fonts)
-      .filter((face) => face.status === "loaded")
-      .map((face) => face.family),
-  );
-  expect(fonts).toEqual(
-    expect.arrayContaining(["Google Sans", "Google Sans Text"]),
-  );
-  console.log("Loaded fonts", fonts);
+  const family = await p
+    .locator(".brand")
+    .evaluate((el) => getComputedStyle(el).fontFamily);
+  expect(family).toContain("-apple-system");
+  expect(family).toContain("Inter");
+  console.log("Font stack", family);
   const snap = async (name) =>
     p.screenshot({
       path: "/tmp/sky-" + (process.env.NO_GL ? "test-" : "") + name + ".png",
@@ -69,7 +66,7 @@ try {
     .click();
   await p.waitForTimeout(2400);
   await snap("flight");
-  const time = p.locator(".timeline md-slider");
+  const time = p.locator(".timeline input[type=range]");
   const end = await time.evaluate((el) => el.value);
   await p.getByRole("button", { name: "Play", exact: true }).click();
   await p.waitForTimeout(1250);
@@ -77,8 +74,8 @@ try {
     await expect(time).not.toHaveJSProperty("value", end);
     await p.getByRole("button", { name: "Pause", exact: true }).click();
     const before = await time.evaluate((el) => el.value);
-    await time.getByRole("slider").press("ArrowRight");
-    await expect(time).toHaveJSProperty("value", before + 1);
+    await time.press("ArrowRight");
+    await expect(time).toHaveValue(String(Number(before) + 1));
   }
   console.log(await p.locator(".timeline").innerText());
   await p.setViewportSize({ width: 390, height: 844 });
@@ -98,8 +95,7 @@ try {
   await p.getByRole("button", { name: "Settings", exact: true }).click();
   await p.getByRole("radio", { name: "Teal" }).check();
   await expect(p.locator("html")).toHaveAttribute("data-palette", "Teal");
-  await p.locator(".modal md-outlined-select").first().click();
-  await p.locator("md-select-option").filter({ hasText: "Dark" }).click();
+  await p.getByRole("button", { name: "Dark", exact: true }).click();
   await expect(p.locator("html")).toHaveClass(/dark/);
   await snap("settings");
   await p.keyboard.press("Escape");

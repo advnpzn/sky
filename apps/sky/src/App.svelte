@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Segmented from "./ui/Segmented.svelte";
   import Choice from "./ui/Choice.svelte";
   import Palette from "./ui/Palette.svelte";
   import { paletteFor } from "./ui/palettes";
@@ -63,7 +64,7 @@
   });
   let tab = $state(0),
     theme = $state(pref("theme", "system")),
-    paletteName = $state<string>(paletteFor(pref("palette", "Violet")).name),
+    paletteName = $state<string>(paletteFor(pref("palette", "Blue")).name),
     palette = $derived(paletteFor(paletteName)),
     systemDark = $state(matchMedia("(prefers-color-scheme: dark)").matches),
     dark = $derived(theme === "system" ? systemDark : theme === "dark");
@@ -228,14 +229,6 @@
     minimum = maximum = undefined;
     source = squawk = query = "";
     military = savedOnly = isolate = false;
-  }
-  function filterValue(e: Event) {
-    return (e.currentTarget as HTMLElementTagNameMap["md-outlined-text-field"])
-      .value;
-  }
-  function altitudeValue(e: Event) {
-    const value = filterValue(e);
-    return value && Number.isFinite(+value) ? +value : undefined;
   }
   let sessionRequest: AbortController | undefined;
   function navigate(t: number, push = true) {
@@ -493,7 +486,7 @@
     root.classList.toggle("dark", dark);
     root.classList.toggle("opaque", reduceGlass);
     root.dataset.palette = palette.name;
-    root.style.setProperty("--md-sys-color-primary", accent);
+    root.style.setProperty("--accent", accent);
     root.style.setProperty("--detail-color", palette.detail);
     document
       .querySelector('meta[name="theme-color"]')
@@ -659,23 +652,14 @@
       return;
     }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (
-      e.defaultPrevented ||
-      (e.target as Element)?.closest("md-select-option")
-    )
-      return;
+    if (e.defaultPrevented) return;
     if (key === "escape") {
       if (filters) filters = false;
       else if (phone.current && sheet !== "hidden") setSheet("hidden", true);
       else close();
       return;
     }
-    if (
-      (e.target as Element)?.matches(
-        "input,select,textarea,md-slider,md-outlined-text-field,md-outlined-select",
-      )
-    )
-      return;
+    if ((e.target as Element)?.matches("input,select,textarea")) return;
     if (key === "/") {
       e.preventDefault();
       void focusSearch();
@@ -767,17 +751,16 @@
 <Tip />
 <header>
   <button class="brand" onclick={() => navigate(0)}>
-    <md-ripple></md-ripple>
     <img alt="" src="./sky-flight.svg" /><b>{config.name}</b>
   </button>
   <nav aria-label="Main navigation" style:--tab={tab}>
     {#each tabs as item, i}
       <button
-        class={["", { active: tab === i }]}
+        class={{ active: tab === i }}
         aria-current={tab === i ? "page" : undefined}
         onclick={() => navigate(i)}
       >
-        <md-ripple></md-ripple><span class="tab-icon">
+        <span class="tab-icon">
           <Symbol name={item.icon} filled={tab === i} />
         </span>{item.name}
       </button>
@@ -789,7 +772,6 @@
       data-tip="Toggle theme"
       onclick={() => (theme = dark ? "light" : "dark")}
     >
-      <md-ripple></md-ripple>
       {#if dark}<Symbol name="light_mode" />{:else}<Symbol
           name="dark_mode"
         />{/if}
@@ -799,7 +781,6 @@
       data-tip="Settings"
       onclick={() => (settings = true)}
     >
-      <md-ripple></md-ripple>
       <Symbol name="settings" />
     </button>
   </div>
@@ -819,11 +800,7 @@
 >
   <div class="mapWindow" inert={phone.current && expanded}>
     {#await mapModule}
-      <md-linear-progress
-        class="mapProgress"
-        indeterminate
-        aria-label="Loading map"
-      ></md-linear-progress>
+      <progress class="mapProgress" aria-label="Loading map"></progress>
     {:then mod}
       <mod.default
         bind:this={map}
@@ -892,8 +869,7 @@
       <div bind:this={scroller} class={["scroll", { hasDetail: !!selected }]}>
         {#if tab === 3}
           {#await import("./Stats.svelte")}
-            <md-linear-progress indeterminate aria-label="Opening statistics"
-            ></md-linear-progress>
+            <progress aria-label="Opening statistics"></progress>
           {:then mod}
             <mod.default {metric} />
           {:catch}
@@ -932,7 +908,7 @@
             </details>{/if}
         {:else if session}
           <button class="text" onclick={close}>
-            <md-ripple></md-ripple><Symbol name="arrow_back" />History
+            <Symbol name="arrow_back" />History
           </button>
           <h1>{session.flight || session.hex}</h1>
           <p>
@@ -947,21 +923,18 @@
         {:else if profile}
           <div class="flex items-center justify-between">
             <button class="text" onclick={close}>
-              <md-ripple></md-ripple>
               <Symbol name="arrow_back" />Directory
             </button><button
               aria-label="Copy link"
               data-tip="Copy link"
               onclick={share}
             >
-              <md-ripple></md-ripple>
               <Symbol name="share" />
             </button><button
               aria-label="Save aircraft"
               data-tip="Save aircraft"
               onclick={() => toggleSaved(profile!.hex)}
             >
-              <md-ripple></md-ripple>
               <Symbol name="star" filled={saved.includes(profile.hex)} />
             </button>
           </div>
@@ -1003,7 +976,6 @@
                 data-tip="Aircraft table"
                 onclick={() => (table = true)}
               >
-                <md-ripple></md-ripple>
                 <Symbol name="table_rows" />
               </button>{/if}
           </div>
@@ -1039,26 +1011,28 @@
                   sheet = "full";
                 }}
               >
-                <md-ripple></md-ripple>
                 <Symbol name="tune" filled={filters} />
               </button>{/if}
           </div>
           {#if tab === 0}
             {#if filters}<div class="filters">
                 <div class="flex gap-2">
-                  <md-outlined-text-field
-                    type="number"
-                    label="Min ft"
-                    aria-label="Minimum altitude in feet"
-                    value={String(minimum ?? "")}
-                    oninput={(e: Event) => (minimum = altitudeValue(e))}
-                  ></md-outlined-text-field><md-outlined-text-field
-                    type="number"
-                    label="Max ft"
-                    aria-label="Maximum altitude in feet"
-                    value={String(maximum ?? "")}
-                    oninput={(e: Event) => (maximum = altitudeValue(e))}
-                  ></md-outlined-text-field>
+                  <label>
+                    Min ft<input
+                      type="number"
+                      aria-label="Minimum altitude in feet"
+                      placeholder="Any"
+                      bind:value={minimum}
+                    />
+                  </label>
+                  <label>
+                    Max ft<input
+                      type="number"
+                      aria-label="Maximum altitude in feet"
+                      placeholder="Any"
+                      bind:value={maximum}
+                    />
+                  </label>
                 </div>
                 <div class="flex gap-2">
                   <Choice
@@ -1072,47 +1046,31 @@
                       ["modeS", "Mode S"],
                     ]}
                   />
-                  <md-outlined-text-field
-                    label="Squawk"
-                    aria-label="Squawk"
-                    inputmode="numeric"
-                    maxlength={4}
-                    value={squawk}
-                    oninput={(e: Event) => (squawk = filterValue(e))}
-                  ></md-outlined-text-field>
+                  <label>
+                    Squawk<input
+                      type="text"
+                      inputmode="numeric"
+                      maxlength={4}
+                      placeholder="Any"
+                      bind:value={squawk}
+                    />
+                  </label>
                 </div>
                 <Toggle box label="Military only" bind:checked={military} />
                 <Toggle box label="Select multiple" bind:checked={multi} />
                 <Toggle box label="Show all trails" bind:checked={allTracks} />
                 <button class="link" onclick={resetFilters}>
-                  <md-ripple></md-ripple>
                   Clear filters
                 </button>
               </div>{/if}
-            <div class="chips" role="group" aria-label="Aircraft list">
-              <!-- Material Web delegates keyboard interaction to its internal native button. -->
-              <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-              <md-filter-chip
-                label="All aircraft"
-                selected={!savedOnly}
-                onclick={(e: MouseEvent) => {
-                  if (!savedOnly) e.preventDefault();
-                  savedOnly = false;
-                }}
-              ></md-filter-chip>
-              <!-- Material Web delegates keyboard interaction to its internal native button. -->
-              <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-              <md-filter-chip
-                label="Saved"
-                selected={savedOnly}
-                onclick={(e: MouseEvent) => {
-                  if (savedOnly) e.preventDefault();
-                  savedOnly = true;
-                }}
-              >
-                <span slot="icon"><Symbol name="star" size={18} /></span>
-              </md-filter-chip>
-            </div>
+            <Segmented
+              label="Aircraft list"
+              bind:value={savedOnly}
+              options={[
+                [false, "All aircraft"],
+                [true, "Saved", "star"],
+              ]}
+            />
             {#if status === "Disconnected" || status === "Delayed"}<p
                 role="alert"
                 class="alert"
@@ -1122,7 +1080,6 @@
                   : "unavailable"}.
               </p>{/if}
             {#if selection.length}<button class="link" onclick={clearSelection}>
-                <md-ripple></md-ripple>
                 Clear selection ({selection.length})
               </button>{/if}
             {#each visible.slice(0, shown) as a (a.hex)}
@@ -1155,7 +1112,6 @@
                     {savedOnly ? "No saved aircraft in range" : "No matches"}
                   </h2>
                   <button class="link" onclick={resetFilters}>
-                    <md-ripple></md-ripple>
                     Show all aircraft
                   </button>{/if}
               </div>
@@ -1164,7 +1120,6 @@
                 class="soft w-full"
                 onclick={() => (shown += 60)}
               >
-                <md-ripple></md-ripple>
                 Show more aircraft
               </button>{/if}
             {#if savedOnly}{#each saved as code (code)}
@@ -1182,7 +1137,6 @@
             <div class="sectionBar">
               <h2><Symbol name="history" />Recent flights</h2>
               <button class="link" onclick={() => navigate(1)}>
-                <md-ripple></md-ripple>
                 View all
               </button>
             </div>
@@ -1202,13 +1156,12 @@
                 Until<input type="datetime-local" bind:value={end} />
               </label>
             </div>
-            <!-- Material Web delegates keyboard interaction to its internal native button. -->
-            <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-            <md-filled-button class="w-full" onclick={() => playRange()}>
-              <span slot="icon">
-                <Symbol name="play_arrow" filled size={18} />
-              </span>Replay {start || end ? "time range" : "last hour"}
-            </md-filled-button>
+
+            <button class="primary w-full" onclick={() => playRange()}>
+              <Symbol name="play_arrow" filled size={18} />Replay {start || end
+                ? "time range"
+                : "last hour"}
+            </button>
             <h3>Recorded flights</h3>
           {:else}
             <p>Aircraft detected by this receiver, newest first.</p>
@@ -1238,18 +1191,13 @@
               </div>{/if}
           {/each}
           {#if failure}<button class="link" onclick={() => loadPage()}>
-              <md-ripple></md-ripple>
               Archive unavailable. Retry
             </button>
-          {:else if loading}<md-linear-progress
-              indeterminate
-              aria-label="Loading archive"
-            ></md-linear-progress>
+          {:else if loading}<progress aria-label="Loading archive"></progress>
           {:else if more}<button
               class="soft w-full"
               onclick={() => loadPage(true)}
             >
-              <md-ripple></md-ripple>
               Load more
             </button>{/if}
         {/if}
@@ -1264,7 +1212,6 @@
     aria-expanded="false"
     onclick={(e) => toggleSheet(e.detail === 0)}
   >
-    <md-ripple></md-ripple>
     {#if cursor}
       <Symbol name={playing ? "play_arrow" : "history"} size={20} />
       Playback {clock(cursor)}
@@ -1289,7 +1236,6 @@
     class={["surface collapseBtn", { closed: compact }]}
     onclick={() => (compact = !compact)}
   >
-    <md-ripple></md-ripple>
     {#if compact}<Symbol name="left_panel_open" />{:else}<Symbol
         name="chevron_left"
       />{/if}
@@ -1303,9 +1249,7 @@
       <div class="flex justify-between items-center gap-2">
         <span class="badge recorded">Playback</span>
         <b>{clock(cursor, true)}</b>
-        <button class="link" onclick={() => navigate(0)}>
-          <md-ripple></md-ripple>Return live
-        </button>
+        <button class="link" onclick={() => navigate(0)}> Return live </button>
       </div>
       <Slider
         label="Replay time"
@@ -1321,9 +1265,9 @@
           disabled={loadingTrack || playError}
           onclick={play}
         >
-          <md-ripple></md-ripple>
-          {#if playing}<Symbol name="pause" />{:else}<Symbol
+          {#if playing}<Symbol name="pause" filled />{:else}<Symbol
               name="play_arrow"
+              filled
             />{/if}
         </button>
         <select aria-label="Replay speed" bind:value={rate}>
@@ -1345,7 +1289,6 @@
           data-tip="Next observation"
           onclick={skip}
         >
-          <md-ripple></md-ripple>
           <Symbol name="chevron_right" />
         </button>
         <button
@@ -1353,7 +1296,7 @@
           data-tip="Copy replay link"
           onclick={share}
         >
-          <md-ripple></md-ripple><Symbol name="share" />
+          <Symbol name="share" />
         </button>
       </div>
     </div>
@@ -1390,99 +1333,121 @@
 <Dialog.Root bind:open={settings}>
   <Dialog.Portal>
     <Dialog.Overlay class="shade" />
-    <Dialog.Content class="modal surface">
-      <div class="flex justify-between items-center">
-        <Dialog.Title>Settings</Dialog.Title><Dialog.Close
-          aria-label="Close settings"
-        >
-          <Symbol name="close" />
+    <Dialog.Content class="modal settings surface">
+      <div class="settings-heading">
+        <Dialog.Title>Settings</Dialog.Title>
+        <Dialog.Close aria-label="Close settings">
+          <Symbol name="close" size={17} />
         </Dialog.Close>
       </div>
-      <Dialog.Description>Personalize Sky on this device.</Dialog.Description>
-      <Choice
-        label="Appearance"
-        bind:value={theme}
-        options={[
-          ["system", "System"],
-          ["light", "Light"],
-          ["dark", "Dark"],
-        ]}
-      />
-      <Palette bind:value={paletteName} {dark} />
-      <Choice
-        label="Units"
-        bind:value={metric}
-        options={[
-          [false, "Feet and knots"],
-          [true, "Metric"],
-        ]}
-      />
-      <div class="size-control">
-        Aircraft size<Slider
-          label="Aircraft size"
-          min={0.6}
-          max={1.6}
-          step={0.1}
-          bind:value={scale}
-        />
+      <Dialog.Description class="sr-only">
+        Personalize Sky on this device.
+      </Dialog.Description>
+      <div class="settings-content">
+        <h3>Appearance</h3>
+        <div class="settings-group">
+          <Segmented
+            label="Appearance"
+            bind:value={theme}
+            options={[
+              ["system", "System"],
+              ["light", "Light"],
+              ["dark", "Dark"],
+            ]}
+          />
+          <Palette bind:value={paletteName} {dark} />
+          <Toggle label="Reduce transparency" bind:checked={reduceGlass} />
+        </div>
+        <h3>Map</h3>
+        <div class="settings-group">
+          <Choice
+            label="Units"
+            bind:value={metric}
+            options={[
+              [false, "Feet and knots"],
+              [true, "Metric"],
+            ]}
+          />
+          <div class="size-control">
+            Aircraft size<Slider
+              label="Aircraft size"
+              min={0.6}
+              max={1.6}
+              step={0.1}
+              bind:value={scale}
+            />
+          </div>
+          <Toggle label="Flight labels" bind:checked={labels} />
+          {#if document.fullscreenEnabled}
+            <button
+              class="fullscreen"
+              onclick={() =>
+                document.fullscreenElement
+                  ? document.exitFullscreen()
+                  : document.documentElement.requestFullscreen()}
+            >
+              <Symbol name="fullscreen" size={19} />Fullscreen
+            </button>
+          {/if}
+        </div>
+        <h3>Interaction and data</h3>
+        <div class="settings-group">
+          {#if hasHaptics}
+            <Toggle
+              label={nativeSwitch ? "Switch haptics" : "Haptic feedback"}
+              bind:checked={feedback.enabled}
+            />
+          {/if}
+          <Toggle label="Aircraft photos and routes" bind:checked={external} />
+        </div>
+        <small>
+          Sky looks up visible aircraft photos on Planespotters. Selecting a
+          live flight can send its callsign to ADSBdb for route details.
+        </small>
+        <h3>Receiver</h3>
+        <div class="settings-group">
+          <div class="diagnostic">
+            <span>Live feed</span><span>{status}</span>
+          </div>
+          <div class="diagnostic">
+            <span>Archive</span><span>{archive}</span>
+          </div>
+        </div>
+        <div class="settings-group disclosures">
+          <details>
+            <summary>Keyboard shortcuts</summary>
+            <p>
+              Search with / or Ctrl+K. Use WASD to pan, Q and E to zoom, L for
+              labels, M for multiple selection, T for trails, F to follow, and
+              Escape to close.
+            </p>
+          </details>
+          <details>
+            <summary>About Sky</summary>
+            <p>
+              Sky is a self-hosted ADS-B flight tracker. Source code is
+              available under the <a
+                href="https://github.com/advnpzn/sky/blob/master/LICENSE"
+              >
+                GNU GPL v3
+              </a>.
+            </p>
+            <p class="credits">
+              Maps by <a href="https://openfreemap.org/">OpenFreeMap</a>,
+              rendered with
+              <a href="https://maplibre.org/">MapLibre</a>. Tiles &copy;
+              <a href="https://openmaptiles.org/">OpenMapTiles</a>. Data &copy;
+              <a href="https://www.openstreetmap.org/copyright">
+                OpenStreetMap contributors
+              </a>
+              under the Open Database License.
+            </p>
+            <a class="link" href="https://github.com/advnpzn/sky">
+              Project repository
+            </a>
+          </details>
+        </div>
       </div>
-      <Toggle label="Reduce transparency" bind:checked={reduceGlass} />
-      <Toggle label="Flight labels" bind:checked={labels} />
-      {#if hasHaptics}
-        <Toggle
-          label={nativeSwitch ? "Switch haptics" : "Haptic feedback"}
-          bind:checked={feedback.enabled}
-        />
-      {/if}
-      <Toggle label="Aircraft photos and routes" bind:checked={external} />
-      <small>
-        Sky looks up visible aircraft photos on Planespotters. Selecting a live
-        flight can send its callsign to ADSBdb for route details.
-      </small>
-      <button
-        class="soft"
-        onclick={() =>
-          document.fullscreenElement
-            ? document.exitFullscreen()
-            : document.documentElement.requestFullscreen()}
-      >
-        <md-ripple></md-ripple>
-        <Symbol name="fullscreen" />Fullscreen
-      </button>
-      <h3>Receiver</h3>
-      <p>{status} / Archive {archive}</p>
-      <details>
-        <summary>Keyboard shortcuts</summary>
-        <p>
-          Search with / or Ctrl+K. Use WASD to pan, Q and E to zoom, L for
-          labels, M for multiple selection, T for trails, F to follow, and
-          Escape to close.
-        </p>
-      </details>
-      <details>
-        <summary>About Sky</summary>
-        <p>
-          Sky is a self-hosted ADS-B flight tracker. Source code is available
-          under the <a
-            href="https://github.com/advnpzn/sky/blob/master/LICENSE"
-          >
-            GNU GPL v3
-          </a>.
-        </p>
-        <p class="credits">
-          Maps by <a href="https://openfreemap.org/">OpenFreeMap</a>, rendered
-          with
-          <a href="https://maplibre.org/">MapLibre</a>. Tiles &copy;
-          <a href="https://openmaptiles.org/">OpenMapTiles</a>. Data &copy;
-          <a href="https://www.openstreetmap.org/copyright">
-            OpenStreetMap contributors
-          </a>
-          under the Open Database License.
-        </p>
-        <a class="link" href="https://github.com/advnpzn/sky">
-          Project repository
-        </a>
-      </details>
     </Dialog.Content>
   </Dialog.Portal>
 </Dialog.Root>
@@ -1506,6 +1471,6 @@
 </Dialog.Root>
 {#if toast}<div class="toast" role="status">
     {toast}<button aria-label="Dismiss" onclick={() => (toast = "")}>
-      <md-ripple></md-ripple><Symbol name="close" />
+      <Symbol name="close" />
     </button>
   </div>{/if}

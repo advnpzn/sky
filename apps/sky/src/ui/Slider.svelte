@@ -12,18 +12,19 @@
     max: number;
     step?: number;
   } = $props();
-  function update(e: Event) {
-    const n = (e.currentTarget as HTMLElementTagNameMap["md-slider"]).value;
-    if (n != null && n >= min && n <= max) value = n;
-  }
+  const fraction = $derived(
+    max <= min ? 0 : Math.min(1, Math.max(0, (value - min) / (max - min))),
+  );
 </script>
 
-<md-slider
+<input
+  class="slider"
+  type="range"
   aria-label={label}
   {min}
   max={Math.max(min + step, max)}
   {step}
   disabled={max <= min}
-  {value}
-  oninput={update}
-></md-slider>
+  bind:value
+  style:--progress={fraction * 100 + "%"}
+/>
