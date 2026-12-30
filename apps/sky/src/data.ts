@@ -114,8 +114,74 @@ export async function json<T>(url: string, signal?: AbortSignal): Promise<T> {
   if (!r.ok) throw new HttpError(r.status);
   return r.json();
 }
-export const api = <T>(url: string, signal?: AbortSignal) =>
-  json<T>("/api/v1/" + url, signal);
+type RequestJob = {
+  controller: AbortController;
+  count: number;
+  result: Promise<unknown>;
+};
+const requests = new Map<string, RequestJob>();
+const recentResponses = new Map<string, { until: number; value: unknown }>();
+async function request<T>(url: string, signal: AbortSignal) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await json<T>("/api/v1/" + url, signal);
+    } catch (e) {
+      if (!(
+        e instanceof HttpError &&
+        e.status === 503 &&
+        attempt < 2 &&
+        /^(playback|statistics|flights\/\d+\/track)/.test(url)
+      ))
+        throw e;
+      await new Promise((r) => setTimeout(r, 1000));
+      signal.throwIfAborted();
+    }
+  }
+}
+export function api<T>(url: string, signal?: AbortSignal): Promise<T> {
+  if (signal?.aborted) return Promise.reject(signal.reason);
+  const cached = recentResponses.get(url);
+  if (cached && cached.until > Date.now())
+    return Promise.resolve(cached.value as T);
+  recentResponses.delete(url);
+  let job = requests.get(url);
+  if (!job) {
+    const controller = new AbortController();
+    const result = request<T>(url, controller.signal)
+      .then((value) => {
+        // Cache only small, repeatable detail lookups. Never retain live snapshots.
+        if (
+          /^(flights\/\d+|aircraft\/~?[\da-f]{6})$/.test(url) &&
+          !controller.signal.aborted
+        ) {
+          if (recentResponses.size >= 32)
+            recentResponses.delete(recentResponses.keys().next().value!);
+          recentResponses.set(url, { value, until: Date.now() + 3000 });
+        }
+        return value;
+      })
+      .finally(() => {
+        if (requests.get(url)?.controller === controller) requests.delete(url);
+      });
+    job = { controller, count: 0, result };
+    requests.set(url, job);
+  }
+  const current = job;
+  current.count++;
+  return new Promise<T>((resolve, reject) => {
+    function abort() {
+      if (--current.count === 0 && requests.get(url) === current) {
+        requests.delete(url);
+        current.controller.abort();
+      }
+      reject(signal?.reason);
+    }
+    signal?.addEventListener("abort", abort, { once: true });
+    current.result
+      .then((v) => resolve(v as T), reject)
+      .finally(() => signal?.removeEventListener("abort", abort));
+  });
+}
 export async function fullTrack(id: number, signal: AbortSignal) {
   const points: Point[] = [];
   do {

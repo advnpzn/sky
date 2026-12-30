@@ -102,6 +102,8 @@ try {
     if (pathname.startsWith("/api/v1/statistics/")) return respond([]);
     if (pathname === "/api/v1/aircraft")
       return respond({ items: [], more: false });
+    if (pathname === "/api/v1/history/availability")
+      return respond({ gaps: [] });
     if (pathname === "/api/v1/health") return respond({ state: "recording" });
     if (pathname === "/api/v1/flights/1") return respond(flight);
     if (pathname === "/api/v1/flights/1/track")

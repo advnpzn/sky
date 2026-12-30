@@ -8,9 +8,30 @@
     />
     <meta name="theme-color" content="#f2f2f7" />
     <title>Sky</title>
+    <script>
+      // Start the first observation alongside the module download on live views.
+      (function () {
+        const p = new URLSearchParams(location.search);
+        if (
+          ["at", "session", "aircraft", "compare"].some((k) => p.has(k)) ||
+          !["live", "statistics"].includes(p.get("view") || "live")
+        )
+          return;
+        window.skyFirstFrame = fetch("/data/aircraft.json", {
+          cache: "no-store",
+          signal: AbortSignal.timeout(9000),
+        })
+          .then((r) => (r.ok ? r.json() : undefined))
+          .catch(() => undefined);
+      })();
+    </script>
     <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
     <link rel="icon" type="image/svg+xml" href="./sky-flight.svg?v=blue" />
-    <link rel="apple-touch-icon" sizes="180x180" href="./sky-flight-180.png?v=blue" />
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href="./sky-flight-180.png?v=blue"
+    />
     <link rel="manifest" href="./manifest.webmanifest?v=blue" />
   </head>
   <body>

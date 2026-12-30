@@ -8,7 +8,13 @@ mount(App, { target: document.getElementById("app")! });
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-      .register("./sky-worker.js", { updateViaCache: "none" })
+      .register(
+        "./sky-worker.js?v=" +
+          encodeURIComponent(
+            new URL(import.meta.url).pathname.split("/").pop()!,
+          ),
+        { updateViaCache: "none" },
+      )
       .catch(() => {});
   });
 }

@@ -41,12 +41,16 @@
     asc = $state(true),
     page = $state(0);
   $effect(() => localStorage.setItem("sky.columns", JSON.stringify(columns)));
+  const collator = new Intl.Collator("en", { numeric: true });
+  $effect(() => {
+    if (page * 50 >= rows.length && page)
+      page = Math.max(0, Math.ceil(rows.length / 50) - 1);
+  });
   let sorted = $derived(
     [...rows].sort(
       (a, b) =>
-        String(a[key] ?? "").localeCompare(String(b[key] ?? ""), "en", {
-          numeric: true,
-        }) * (asc ? 1 : -1),
+        collator.compare(String(a[key] ?? ""), String(b[key] ?? "")) *
+        (asc ? 1 : -1),
     ),
   );
 </script>

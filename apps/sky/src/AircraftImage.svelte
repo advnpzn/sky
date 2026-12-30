@@ -14,7 +14,9 @@
 {#if photo}
   <a class="photo" href={photo.link} target="_blank" rel="noreferrer">
     <img
-      src={photo.thumbnail.src}
+      src={photo.large?.src?.startsWith("https://")
+        ? photo.large.src
+        : photo.thumbnail.src}
       alt={a.reg || a.hex}
       onerror={() => (photo = undefined)}
       referrerpolicy="no-referrer"

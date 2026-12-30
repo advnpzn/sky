@@ -49,22 +49,8 @@
   let route = $state<string[]>([]),
     field = $state<"alt" | "gs">("alt");
   let focus = $state<number>();
-  const coords = $derived.by(() => {
-    const vals = points
-      .map((p) => p[field])
-      .filter((v): v is number => typeof v === "number");
-    if (vals.length < 2) return "";
-    const min = vals.reduce((a, b) => Math.min(a, b)),
-      range = vals.reduce((a, b) => Math.max(a, b)) - min;
-    return vals
-      .map(
-        (v, i) =>
-          (i * 300) / (vals.length - 1) +
-          "," +
-          (range ? 54 - ((v - min) * 45) / range : 30),
-      )
-      .join(" ");
-  });
+  import { chart } from "./trails";
+  const coords = $derived(chart(points, field));
   $effect(() => {
     const c = new AbortController();
     route = [];

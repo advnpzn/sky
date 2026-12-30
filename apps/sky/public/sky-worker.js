@@ -1,6 +1,25 @@
 // Only cache this build's UI. Never intercept observations, API calls or map tiles.
 const scope = new URL(self.registration.scope);
-const cacheName = "sky-shell-" + scope.pathname;
+const prefix = "sky-shell-" + scope.pathname;
+const cacheName =
+  prefix + "|" + new URL(self.location.href).searchParams.get("v");
+// Default activation waits for old controlled tabs to close.
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter(
+              (k) =>
+                k !== cacheName && (k === prefix || k.startsWith(prefix + "|")),
+            )
+            .map((k) => caches.delete(k)),
+        ),
+      ),
+  );
+});
 const shell = scope.href;
 const assets = new URL("sky-assets/", scope).href;
 self.addEventListener("fetch", (event) => {
@@ -10,31 +29,35 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== scope.origin) return;
   const page = request.mode === "navigate" && url.pathname === scope.pathname;
   if (!page && !url.href.startsWith(assets)) return;
-  event.respondWith(
-    (async () => {
-      const cache = await caches.open(cacheName);
-      const key = page ? shell : request;
-      if (!page) {
-        const hit = await cache.match(key);
-        if (hit) return hit;
+  const key = page ? shell : request;
+  let write;
+  const result = (async () => {
+    const cache = await caches.open(cacheName);
+    if (!page) {
+      const hit = await cache.match(key);
+      if (hit) return hit;
+    }
+    try {
+      const response = await fetch(request);
+      if (response.status === 200 && !response.redirected) {
+        const copy = response.clone();
+        write = (async () => {
+          if (!page || (await copy.clone().text()).includes("./sky-assets/"))
+            await cache.put(key, copy);
+        })().catch(() => {});
       }
-      try {
-        const response = await fetch(request);
-        if (response.ok && !response.redirected) {
-          const clone = response.clone();
-          if (
-            !page ||
-            (await response.clone().text()).includes("./sky-assets/")
-          ) {
-            await cache.put(key, clone).catch(() => {});
-          }
-        }
-        return response;
-      } catch (error) {
-        const previous = await cache.match(key);
-        if (previous) return previous;
-        throw error;
-      }
-    })(),
+      return response;
+    } catch (error) {
+      const previous = await cache.match(key);
+      if (previous) return previous;
+      throw error;
+    }
+  })();
+  event.respondWith(result);
+  event.waitUntil(
+    result.then(
+      () => write,
+      () => {},
+    ),
   );
 });

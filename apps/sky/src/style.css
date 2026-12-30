@@ -1403,3 +1403,25 @@ th button {
     transition: none !important;
   }
 }
+.history-tools,
+.export-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: center;
+  margin: 8px 0;
+}
+.event-marks {
+  height: 0;
+  position: relative;
+  margin: 0 12px;
+  z-index: 1;
+}
+.event-marks span {
+  position: absolute;
+  top: 0;
+  height: 6px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+}

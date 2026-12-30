@@ -1,6 +1,7 @@
 import { api, HttpError } from "./data";
 
 export type Photo = {
+  large?: { src: string };
   thumbnail: { src: string };
   link: string;
   photographer: string;
@@ -14,6 +15,20 @@ type Job = {
 };
 const pending = new Map<string, Job>();
 const cache = new Map<string, { photo?: Photo; expires: number }>();
+let observer: IntersectionObserver | undefined;
+const listeners = new WeakMap<Element, (shown: boolean) => void>();
+export function observeTile(el: Element, callback: (shown: boolean) => void) {
+  observer ??= new IntersectionObserver((entries) => {
+    for (const entry of entries)
+      listeners.get(entry.target)?.(entry.isIntersecting);
+  });
+  listeners.set(el, callback);
+  observer.observe(el);
+  return () => {
+    observer?.unobserve(el);
+    listeners.delete(el);
+  };
+}
 let running = false;
 
 // The Pi allows one new provider lookup per second. Only visible tiles stay in

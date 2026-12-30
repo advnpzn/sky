@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { color, located, type Aircraft } from "./data";
-  import { watchPhoto, type Photo } from "./photos";
+  import { observeTile, watchPhoto, type Photo } from "./photos";
   import Symbol from "./ui/Symbol.svelte";
 
   let {
@@ -27,13 +27,7 @@
   let visible = $state(false);
   let photo = $state<Photo>();
   const code = $derived(a.hex);
-  onMount(() => {
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-    });
-    observer.observe(tile!);
-    return () => observer.disconnect();
-  });
+  onMount(() => observeTile(tile!, (shown) => (visible = shown)));
   $effect(() => {
     photo = undefined;
     if (photos && visible) return watchPhoto(code, (p) => (photo = p));

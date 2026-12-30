@@ -1,3 +1,4 @@
+import { pack } from "./replay/transfer";
 import { packWindow } from "./replay";
 import { api, type Aircraft, type Page } from "./data";
 let controller: AbortController;
@@ -26,9 +27,13 @@ self.onmessage = async ({ data: { start, end, key } }) => {
     if (signal.aborted) return;
     const index =
       typeof WebAssembly === "object" ? packWindow(points) : undefined;
+    const packed = points.length >= 16384 ? pack(points) : undefined;
+    const transfer: ArrayBuffer[] = [];
+    if (packed) transfer.push(packed.rows.buffer);
+    if (index) transfer.push(index.rows.buffer);
     postMessage(
-      { key, points, start, end, index },
-      { transfer: index ? [index.rows.buffer] : [] },
+      { key, points: packed ? undefined : points, packed, index },
+      { transfer },
     );
   } catch {
     if (!signal.aborted) postMessage({ key, error: true });

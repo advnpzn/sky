@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Lines } from "./trails";
   import { MediaQuery } from "svelte/reactivity";
   import { LiveMotion, sample, at, positionAt, type Replay } from "./motion";
   import { Popover } from "bits-ui";
@@ -74,8 +75,43 @@
     raster = $state(false),
     heat = $state(false),
     error = $state("");
+  type Pose = {
+    lat: number;
+    lon: number;
+    angle: number;
+    active: boolean;
+    name: string;
+    icon: string;
+  };
   let fitted = false,
-    previous = new Map<string, string>();
+    previous = new Map<string, Pose>();
+  let pending: Promise<void> | undefined;
+  let hidden = $state(document.hidden);
+  let interval = 1000 / 30;
+  let range = $state("");
+  export function coverage(start: number, end: number) {
+    heat = true;
+    range = "?start=" + start + "&end=" + end;
+  }
+  export function view() {
+    if (!map) return;
+    const c = map.getCenter();
+    return [c.lng, c.lat, map.getZoom()].map((v) => +v.toFixed(5));
+  }
+  export function bounds() {
+    if (!map) return "";
+    const b = map.getBounds();
+    const wrap = (v: number) => ((((v + 180) % 360) + 360) % 360) - 180;
+    const world = b.getEast() - b.getWest() >= 360;
+    return [
+      world ? -180 : wrap(b.getWest()),
+      Math.max(-90, b.getSouth()),
+      world ? 180 : wrap(b.getEast()),
+      Math.min(90, b.getNorth()),
+    ]
+      .map((n) => n.toFixed(6))
+      .join(",");
+  }
   // Count the startup credit only while the map is exposed. The links
   // remain available at any time in Settings > About Sky.
   let creditExpired = $state(false);
@@ -274,7 +310,12 @@
     fetch("https://tiles.openfreemap.org/styles/" + theme, {
       signal: AbortSignal.any([ctl.signal, AbortSignal.timeout(9000)]),
     })
-      .then((r) => r.json())
+      .then(async (r) => {
+        if (!r.ok) throw Error();
+        const data = await r.json();
+        if (data.version !== 8 || !Array.isArray(data.layers)) throw Error();
+        return data;
+      })
       .then((s: StyleSpecification) => {
         if (!ctl.signal.aborted) {
           s.layers = s.layers.filter(
@@ -338,7 +379,10 @@
   const reducedMotion = new MediaQuery("(prefers-reduced-motion: reduce)");
   const motion = new LiveMotion();
   $effect(() => {
-    if (!ready) return;
+    if (!ready || !mapVisible || hidden) {
+      motion.clear();
+      return;
+    }
     const frames = playback;
     const smooth = !reducedMotion.current && !loadingStyle;
     if (frames || !smooth) motion.clear();
@@ -364,7 +408,13 @@
       last = -Infinity;
     const draw = (time: number) => {
       if (stopped) return;
-      if (time - last < 1000 / 30 - 1) {
+      if (pending) {
+        pending.then(() => {
+          if (!stopped) request = requestAnimationFrame(draw);
+        });
+        return;
+      }
+      if (time - last < interval - 1) {
         request = requestAnimationFrame(draw);
         return;
       }
@@ -374,7 +424,10 @@
           ? Math.min(frames.until, at(frames.clock, time))
           : frames?.cursor;
       let moving = false;
-      const next = new Map<string, string>();
+      const next = new Map<string, Pose>();
+      const update: NonNullable<
+        Parameters<GeoJSONSource["updateData"]>[0]["update"]
+      > = [];
       const add = targets.flatMap(({ p, track, leg, properties }) => {
         const pose =
           track && playTime != null
@@ -394,9 +447,23 @@
           moving = true;
         const coords: [number, number] = [pose.lon, pose.lat];
         const props = { ...properties, angle: pose.track ?? 0 };
-        const stamp = JSON.stringify([coords, props]);
+        const prev = previous.get(p.hex);
+        const stamp = {
+          lat: pose.lat,
+          lon: pose.lon,
+          angle: props.angle,
+          active: props.active,
+          name: props.name,
+          icon: props.icon,
+        };
         next.set(p.hex, stamp);
-        const changed = previous.get(p.hex) !== stamp;
+        const moved = !prev || prev.lon !== pose.lon || prev.lat !== pose.lat;
+        const changed =
+          moved ||
+          prev.angle !== stamp.angle ||
+          prev.active !== stamp.active ||
+          prev.name !== stamp.name ||
+          prev.icon !== stamp.icon;
         if (pad && p.hex === followed && (changed || centerOnFollow)) {
           centerOnFollow = false;
           map.easeTo({
@@ -406,6 +473,25 @@
           });
         }
         if (!changed) return [];
+        if (prev) {
+          const attrs = [];
+          if (prev.angle !== props.angle)
+            attrs.push({ key: "angle", value: props.angle });
+          if (prev.active !== props.active)
+            attrs.push({ key: "active", value: props.active });
+          if (prev.name !== props.name)
+            attrs.push({ key: "name", value: props.name });
+          if (prev.icon !== props.icon)
+            attrs.push({ key: "icon", value: props.icon });
+          update.push({
+            id: p.hex,
+            newGeometry: moved
+              ? { type: "Point", coordinates: coords }
+              : undefined,
+            addOrUpdateProperties: attrs,
+          });
+          return [];
+        }
         return [
           {
             type: "Feature" as const,
@@ -415,21 +501,33 @@
           },
         ];
       });
-      const remove = [...previous.keys()].filter(
-        (id) => next.get(id) !== previous.get(id),
-      );
+      const remove = [...previous.keys()].filter((id) => !next.has(id));
       previous = next;
       const again = () => {
         if (!stopped && moving) request = requestAnimationFrame(draw);
       };
       // Hold at most one frame in the map worker. Slow devices skip frames.
-      if (add.length || remove.length)
-        source("traffic")
-          .updateData({ add, remove })
-          .then(again, () => {
-            if (!stopped) previous.clear();
+      if (add.length || remove.length || update.length) {
+        const started = performance.now();
+        pending = source("traffic")
+          .updateData({ add, remove, update })
+          .then(
+            () => {
+              const cost = performance.now() - started;
+              interval = Math.min(
+                100,
+                Math.max(1000 / 30, 0.8 * interval + 0.2 * cost),
+              );
+            },
+            () => {
+              previous.clear();
+            },
+          )
+          .finally(() => {
+            pending = undefined;
+            again();
           });
-      else again();
+      } else again();
     };
     draw(performance.now());
     return () => {
@@ -437,27 +535,13 @@
       cancelAnimationFrame(request);
     };
   });
+  const lines = new Lines();
+  const trailTime = $derived(playback ? Math.floor(playback.cursor) : Infinity);
+  const trailGaps = $derived(playback?.gaps);
   $effect(() => {
-    if (!ready) return;
+    if (!ready || !mapVisible || hidden) return;
     const features = paths.flatMap((path) =>
-      path.flatMap((p, i) => {
-        const last = path[i - 1];
-        if (!last || !located(p) || !located(last) || p.ts - last.ts > 60)
-          return [];
-        return [
-          {
-            type: "Feature" as const,
-            properties: { color: color(p.alt) },
-            geometry: {
-              type: "LineString" as const,
-              coordinates: [
-                [last.lon, last.lat],
-                [p.lon, p.lat],
-              ],
-            },
-          },
-        ];
-      }),
+      lines.build(path, trailTime, trailGaps),
     );
     source("trails").setData({ type: "FeatureCollection", features });
   });
@@ -466,7 +550,7 @@
     const c = new AbortController();
     if (heat)
       api<{ lat: number; lon: number; hits: number }[]>(
-        "statistics/coverage",
+        "statistics/coverage" + range,
         c.signal,
       )
         .then((rows) => {
@@ -560,6 +644,7 @@
   onMount(() => {
     try {
       setWorkerUrl(worker);
+      fitted = new URLSearchParams(location.search).has("camera");
       map = new GLMap({
         container: host,
         center,
@@ -619,6 +704,7 @@
   });
 </script>
 
+<svelte:document onvisibilitychange={() => (hidden = document.hidden)} />
 <div class="map" aria-busy={!failed && loadingStyle} bind:this={host}></div>
 {#if failed}<p class="mapError">
     Map unavailable. Use the aircraft list or enable WebGL.
@@ -766,7 +852,13 @@
               }
             />
             <Toggle label="Flight labels" bind:checked={labels} />
-            <Toggle label="All-time coverage" bind:checked={heat} />
+            {#if range}<button onclick={() => (range = "")}>
+                Use all-time coverage
+              </button>{/if}
+            <Toggle
+              label={range ? "Selected period coverage" : "All-time coverage"}
+              bind:checked={heat}
+            />
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
