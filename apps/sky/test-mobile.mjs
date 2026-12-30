@@ -446,6 +446,13 @@ try {
   ]) {
     await page.setViewportSize({ width, height });
     await settle();
+    // The calendar is portaled outside the workspace. Its sheet animation
+    // can still be running after a rotation has settled the map and panel.
+    await picker.evaluate(async (el) => {
+      await Promise.all(
+        el.getAnimations().map((animation) => animation.finished.catch(() => {})),
+      );
+    });
     const rect = await picker.boundingBox();
     expect(rect.x).toBeGreaterThanOrEqual(0);
     expect(rect.y).toBeGreaterThanOrEqual(0);

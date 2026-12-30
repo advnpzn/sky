@@ -156,3 +156,55 @@ def test_cache_headers(tmp_path, monkeypatch):
         ]:
             assert client.get(path).headers["cache-control"] == "no-store"
     assert c.get("/api/v1/health").headers["cache-control"] == "no-store"
+
+
+def test_recording_continues_during_coverage_backfill(tmp_path, monkeypatch):
+    db, _ = setup(tmp_path, monkeypatch)
+    for ts in range(1000, 1101):
+        add(db, ts, lat=12 + ts / 100000)
+    indexes.manage("prepare", tmp_path)
+    extra = 0
+    while indexes.advance(db, 4):
+        extra += 1
+        add(db, 1101 + extra, lat=13 + extra / 100000)
+        if extra == 2:
+            db.close()
+            db = connect(tmp_path)
+    assert indexes.ready(db)
+    assert db.execute("select sum(hits) from sky_cells").get == 101 + extra
+    indexes.manage("remove", tmp_path)
+    assert db.execute("select count(*) from points").get == 101 + extra
+
+
+def test_webhook_exhaustion_without_network(tmp_path, monkeypatch):
+    import json
+    from types import SimpleNamespace
+
+    db, _ = setup(tmp_path, monkeypatch)
+    add(db, 1000)
+    attempts = []
+    now = 1000
+
+    class Stop(Exception):
+        pass
+
+    def sleep(n):
+        nonlocal now
+        now += n
+        if now > 1190:
+            raise Stop
+
+    def fail(url, item):
+        attempts.append((now, item["id"]))
+        return False
+
+    monkeypatch.setattr(alerts, "ROOT", tmp_path)
+    monkeypatch.setattr(alerts, "deliver", fail)
+    monkeypatch.setattr(alerts, "time", SimpleNamespace(time=lambda: now, sleep=sleep))
+    monkeypatch.setenv("SKY_WEBHOOK", "https://example.invalid/test")
+    monkeypatch.setenv("SKY_WATCH", "SKY_123")
+    with pytest.raises(Stop):
+        alerts.run()
+    assert [n for n, _ in attempts] == [1000, 1005, 1035, 1155]
+    assert len({i for _, i in attempts}) == 1
+    assert json.loads((tmp_path / "alerts.json").read_text())["queue"] == []
