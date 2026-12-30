@@ -176,8 +176,7 @@ nav button.active {
 .timeline {
   border-radius: 30px;
 }
-.panel,
-.modal {
+.panel {
   background-color: color-mix(
     in srgb,
     var(--glass-color) min(100%, var(--veil) + 12%),
@@ -304,6 +303,13 @@ select {
   background: #0c162c40;
 }
 .modal {
+  /* A dialog can cover another text surface even when the browser
+     reports blur support but skips compositing it. */
+  background-color: color-mix(
+    in srgb,
+    var(--glass-color) max(94%, var(--veil)),
+    transparent
+  );
   scrollbar-width: thin;
 }
 .modal[data-state="open"] {
