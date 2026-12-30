@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Popover } from "bits-ui";
   import Toggle from "./ui/Toggle.svelte";
   import { pulse } from "./ui/haptics.svelte";
   import { mountLenses } from "./ui/lenses";
@@ -22,11 +23,13 @@
     select,
     follow = $bindable(),
     labels = $bindable(),
+    menu = $bindable(),
     base = $bindable(),
     dark,
     accent,
     center,
     zoom,
+    phone,
     compact,
     covered,
     scale,
@@ -38,11 +41,13 @@
     select: (a: Aircraft) => void;
     follow: boolean;
     labels: boolean;
+    menu: boolean;
     base: string;
     dark: boolean;
     accent: string;
     center: [number, number];
     zoom: number;
+    phone: boolean;
     compact: boolean;
     covered: number;
     scale: number;
@@ -55,7 +60,6 @@
     started = $state(false),
     failed = $state(false),
     raster = $state(false),
-    menu = $state(false),
     heat = $state(false),
     error = $state("");
   let fitted = false,
@@ -80,7 +84,47 @@
     }
     map.resetNorth({ duration: reduced ? 0 : 480 });
   }
-  let style = $derived(base === "auto" ? (dark ? "dark" : "liberty") : base);
+  const styles = [
+    {
+      id: "positron",
+      name: "Positron",
+      land: "#f2f3f0",
+      water: "#c8d4dc",
+      road: "#fff",
+    },
+    {
+      id: "bright",
+      name: "Bright",
+      land: "#e5f1c9",
+      water: "#80c6ee",
+      road: "#efb54e",
+    },
+    {
+      id: "liberty",
+      name: "Liberty",
+      land: "#f8f4f0",
+      water: "#9dc0fb",
+      road: "#f7d395",
+    },
+    {
+      id: "dark",
+      name: "Dark",
+      land: "#101011",
+      water: "#28282c",
+      road: "#555559",
+    },
+    {
+      id: "fiord",
+      name: "Fiord",
+      land: "#45516e",
+      water: "#283750",
+      road: "#8b9db8",
+    },
+  ] as const;
+  const style = $derived(
+    styles.find((s) => s.id === base)?.id ?? (dark ? "dark" : "liberty"),
+  );
+  const nightMap = $derived(style === "dark" || style === "fiord");
   const source = (id: string) => map.getSource(id) as GeoJSONSource;
   function icon(fill: string, big: boolean) {
     const c = document.createElement("canvas");
@@ -182,8 +226,8 @@
         "text-padding": 5,
       },
       paint: {
-        "text-color": dark ? "#fff" : "#142947",
-        "text-halo-color": dark ? "#101923" : "#fff",
+        "text-color": nightMap ? "#fff" : "#142947",
+        "text-halo-color": nightMap ? "#101923" : "#fff",
         "text-halo-width": 2,
       },
     });
@@ -233,7 +277,7 @@
                   // Invert only the fallback tiles. Rotate the hues back so
                   // water stays blue and aircraft keep their original colors.
                   paint:
-                    theme === "dark"
+                    theme === "dark" || theme === "fiord"
                       ? {
                           "raster-brightness-min": 0.86,
                           "raster-brightness-max": 0.035,
@@ -561,27 +605,75 @@
             </g>
           </g>
         </svg>
-      </button><button
-        aria-label="Map layers"
-        data-tip="Map layers"
-        aria-expanded={menu}
-        class={{ active: menu }}
-        onclick={() => (menu = !menu)}
-      >
-        <Symbol name="layers" filled={menu} />
       </button>
-    </div>
-    {#if menu}<div class="layers surface">
-        <h3>Map style</h3>
-        {#each [["auto", "Match theme"], ["liberty", "Day"], ["dark", "Night"], ["positron", "Minimal"]] as option}
-          <button
-            aria-pressed={base === option[0]}
-            onclick={() => (base = option[0])}
+      <Popover.Root bind:open={menu}>
+        <Popover.Trigger
+          aria-label="Map layers"
+          data-tip="Map layers"
+          class={{ active: menu }}
+        >
+          <Symbol name="layers" filled={menu} />
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content
+            class="layers surface"
+            aria-label="Map layers"
+            side="left"
+            align="center"
+            sideOffset={10}
+            collisionPadding={{
+              top: phone ? 68 : 76,
+              bottom: phone ? 88 : 8,
+              left: 10,
+              right: 10,
+            }}
+            trapFocus={false}
+            onInteractOutside={(event) => {
+              // The navigation handler closes this popup and opens the requested panel.
+              if (
+                event.target instanceof Element &&
+                event.target.closest("header nav")
+              )
+                event.preventDefault();
+            }}
           >
-            {option[1]}{#if base === option[0]}<Symbol name="check" />{/if}
-          </button>{/each}
-        <Toggle label="Flight labels" bind:checked={labels} />
-        <Toggle label="All-time coverage" bind:checked={heat} />
-      </div>{/if}
+            <h3>Map style</h3>
+            {#each styles as item}
+              <button
+                aria-pressed={style === item.id}
+                onclick={() => {
+                  base = item.id;
+                  menu = false;
+                }}
+              >
+                <svg class="map-swatch" aria-hidden="true" viewBox="0 0 44 32">
+                  <rect width="44" height="32" fill={item.land} />
+                  <path
+                    d="M0 27Q13 13 18 17T35 5L44 0V32H0Z"
+                    fill={item.water}
+                  />
+                  <path
+                    d="M0 12L28 0M9 0L18 18M21 0L33 12M0 22L28 9"
+                    stroke={item.road}
+                    stroke-width="1.8"
+                  />
+                </svg>
+                {item.name}
+                {#if style === item.id}<Symbol name="check" size={18} />{/if}
+              </button>
+            {/each}
+            <Toggle
+              label="Match theme"
+              bind:checked={
+                () => base === "auto",
+                (match) => (base = match ? "auto" : style)
+              }
+            />
+            <Toggle label="Flight labels" bind:checked={labels} />
+            <Toggle label="All-time coverage" bind:checked={heat} />
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+    </div>
   </aside>
 {/if}

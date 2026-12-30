@@ -18,6 +18,38 @@
     initial?: () => string;
   } = $props();
   let open = $state(false);
+  let trigger = $state<HTMLButtonElement | null>(null);
+  let dialog = $state<HTMLDivElement | null>(null);
+
+  // The lazy calendar, display rotation and validation messages can all
+  // change the available space while the dialog is open.
+  $effect(() => {
+    const anchor = trigger,
+      panel = dialog;
+    if (!open || !anchor || !panel) return;
+    const position = () => {
+      const rect = anchor.getBoundingClientRect();
+      const left = Math.min(
+        rect.right + 12,
+        innerWidth - panel.offsetWidth - 12,
+      );
+      const top = Math.min(
+        rect.top - 12,
+        innerHeight - panel.offsetHeight - 12,
+      );
+      panel.style.setProperty("--picker-left", Math.max(12, left) + "px");
+      panel.style.setProperty("--picker-top", Math.max(12, top) + "px");
+    };
+    position();
+    const observer = new ResizeObserver(position);
+    observer.observe(panel);
+    observer.observe(anchor);
+    window.addEventListener("resize", position);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", position);
+    };
+  });
   const display = new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "short",
@@ -34,6 +66,7 @@
 
 <Dialog.Root bind:open>
   <Dialog.Trigger
+    bind:ref={trigger}
     class="date-control"
     aria-label={label +
       ", " +
@@ -56,6 +89,7 @@
     <Dialog.Portal>
       <Dialog.Overlay class="shade" />
       <Dialog.Content
+        bind:ref={dialog}
         class="modal surface date-dialog"
         onOpenAutoFocus={(e) => e.preventDefault()}
       >

@@ -1,5 +1,6 @@
 <script lang="ts">
   import Segmented from "./ui/Segmented.svelte";
+  import githubMark from "./ui/github.svg";
   import Choice from "./ui/Choice.svelte";
   import DateControl from "./ui/DateControl.svelte";
   import Toggle from "./ui/Toggle.svelte";
@@ -87,6 +88,7 @@
     expanded = $derived(sheet === "full"),
     filters = $state(false),
     settings = $state(false),
+    layersOpen = $state(false),
     savedOnly = $state(false),
     table = $state(false);
   let saved = $state<string[]>([]),
@@ -245,7 +247,9 @@
     loadingTrack = false;
     clearSelection();
     filters = false;
-    sheet = t === 0 ? "hidden" : "full";
+    // A direct Live request from Layers should reveal the list too.
+    sheet = t === 0 && !layersOpen ? "hidden" : "full";
+    layersOpen = false;
     compact = false;
     table = false;
     if (scroller) scroller.scrollTop = 0;
@@ -658,6 +662,7 @@
     const key = e.key.toLowerCase();
     if (
       settings ||
+      layersOpen ||
       table ||
       document.querySelector(".date-dialog, .choice-menu")
     )
@@ -795,6 +800,8 @@
     <button
       aria-label="Settings"
       data-tip="Settings"
+      aria-expanded={settings}
+      aria-haspopup="dialog"
       onclick={() => (settings = true)}
     >
       <Symbol name="settings" />
@@ -826,10 +833,12 @@
         {select}
         bind:follow
         bind:labels
+        bind:menu={layersOpen}
         bind:base
         {scale}
         {dark}
         {accent}
+        phone={phone.current}
         compact={sideHidden}
         {covered}
         center={config.center}
@@ -1365,7 +1374,7 @@
 {/snippet}
 <Dialog.Root bind:open={settings}>
   <Dialog.Portal>
-    <Dialog.Overlay class="shade" />
+    <Dialog.Overlay class="shade settings-shade" />
     <Dialog.Content class="modal settings surface">
       <div class="settings-heading">
         <Dialog.Title>Settings</Dialog.Title>
@@ -1474,8 +1483,9 @@
               </a>
               under the Open Database License.
             </p>
-            <a class="link" href="https://github.com/advnpzn/sky">
-              Project repository
+            <a class="link repository" href="https://github.com/advnpzn/sky">
+              <img src={githubMark} width="22" height="22" alt="" />
+              Project repository on GitHub
             </a>
           </details>
         </div>

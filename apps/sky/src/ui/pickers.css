@@ -399,3 +399,33 @@
     outline-offset: -2px;
   }
 }
+
+.modal.date-dialog {
+  left: var(--picker-left, 12px);
+  top: var(--picker-top, 12px);
+  transform: none;
+  transform-origin: top left;
+}
+/* On phones, keep the controls within reach and clear the home indicator. */
+@media (width < 560px), (width < 760px) and (height > 520px) {
+  .modal:is(.settings, .date-dialog) {
+    inset: auto 0 0;
+    width: min(100%, 520px);
+    margin-inline: auto;
+    transform: none;
+    border-radius: 28px 28px 0 0;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 10px - env(safe-area-inset-top));
+  }
+  .modal.settings {
+    height: min(90dvh, 810px);
+  }
+  .modal:is(.settings, .date-dialog)[data-state="open"] {
+    animation: raise-sheet 300ms var(--ease);
+  }
+}
+@keyframes raise-sheet {
+  from {
+    translate: 0 100%;
+  }
+}

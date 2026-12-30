@@ -95,6 +95,8 @@ try {
         altitudes: [],
       });
     if (pathname.startsWith("/api/v1/statistics/")) return respond([]);
+    if (pathname === "/api/v1/aircraft")
+      return respond({ items: [], more: false });
     if (pathname === "/api/v1/health") return respond({ state: "recording" });
     if (pathname === "/api/v1/flights/1") return respond(flight);
     if (pathname === "/api/v1/flights/1/track")
@@ -417,6 +419,65 @@ try {
     timeout: 8000,
   });
   await expect(page).toHaveURL(/icao=7501e9/);
+  // A panel can be present and visible to the accessibility tree but
+  // covered by the map canvas after Layers opens. Verify the actual hit.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await tap("Live");
+  const layers = page.locator(".layers");
+  for (const [width, height] of [
+    [900, 660],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await settle();
+    for (const name of ["History", "Aircraft", "Statistics", "Live"]) {
+      if (width < 560 && (await panel.isVisible())) await tap("Show map");
+      await tap("Map layers");
+      await expect(layers.getByRole("button")).toHaveText([
+        "Positron",
+        "Bright",
+        "Liberty",
+        "Dark",
+        "Fiord",
+      ]);
+      await page
+        .getByRole("navigation")
+        .getByRole("button", { name, exact: true })
+        .tap();
+      await expect(layers).toHaveCount(0);
+      await expect(panel.locator("h1")).toBeVisible();
+      await settle();
+      expect(
+        await panel.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return el.contains(
+            document.elementFromPoint(r.x + r.width / 2, r.y + 80),
+          );
+        }),
+        name + " panel at " + width,
+      ).toBe(true);
+      if (name === "History") {
+        const trigger = panel.locator(".date-control").first();
+        const field = await trigger.boundingBox();
+        await trigger.tap();
+        await expect(picker.locator(".sky-calendar")).toBeVisible();
+        const date = await picker.boundingBox();
+        if (width < 560) expect(date.y + date.height).toBeCloseTo(height, 0);
+        else expect(date.x).toBeGreaterThanOrEqual(field.x + field.width);
+        await tap("Cancel");
+        await tap("Settings");
+        const settings = page.locator(".modal.settings");
+        const box = await settings.boundingBox();
+        if (width < 560) expect(box.y + box.height).toBeCloseTo(height, 0);
+        else expect(box.x + box.width).toBeGreaterThan(width - 30);
+        await settings.getByText("About Sky", { exact: true }).tap();
+        await settings
+          .locator(".repository img")
+          .evaluate((img) => img.decode());
+        await tap("Close settings");
+      }
+    }
+  }
   expect(errors).toEqual([]);
   console.log(
     "Live and replay controls passed at",

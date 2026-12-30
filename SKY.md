@@ -26,6 +26,10 @@ Inspired by [Sam Asante's Liquid Glass](https://github.com/samasante/liquid-glas
 
 On phones, Live opens with the map filling the space between the header and navigation. Tap **Live aircraft** to open the list or drag the button up for a partial view. Drag the panel handle down or tap the down arrow to hide it. Reopening the panel preserves the selected flight and playback position.
 
+Open **Map layers** to choose Positron, Bright, Liberty, Dark or Fiord from [OpenFreeMap](https://openfreemap.org/quick_start/). The choice is saved locally. Turn on **Match theme** to follow Sky's appearance with Liberty in light mode and Dark in dark mode. Navigation closes the layers popover and reveals the requested panel.
+
+Settings opens below the gear and the calendar opens beside its field on desktop. Both slide up from the bottom on narrow screens. The repository link in About uses [GitHub's Octicons mark](https://github.com/primer/octicons) under the MIT license in `apps/sky/public/Octicons-LICENSE.txt`.
+
 The compass follows the map bearing. Tap it to return to north. Sky respects reduced motion. Map credits are in **Settings > About Sky**, with linked OpenMapTiles and OpenStreetMap credits in the map corner.
 
 Touch browsers with vibration support have a **Haptic feedback** preference. On iPhones with WebKit switch support, **Switch haptics** uses native switches so the browser can provide feedback on direct taps. The hardware and the device's system settings determine whether feedback is felt.

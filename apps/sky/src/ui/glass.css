@@ -705,3 +705,63 @@ input:is([type="number"], [type="text"]) {
     gap: 1px;
   }
 }
+
+/* Only the popover leaves the map container. The map canvas must stay
+   below flight panels, navigation and the replay timeline. */
+.layers.surface {
+  position: relative;
+  z-index: 12;
+  width: min(256px, 100vw - 92px);
+  max-height: min(
+    var(--bits-popover-content-available-height, 100dvh),
+    100dvh - var(--head) - var(--nav, 0px) - 16px
+  );
+  padding: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 25px;
+  background-color: color-mix(
+    in srgb,
+    var(--glass-color) max(93%, var(--veil)),
+    transparent
+  );
+  transform-origin: var(--bits-popover-content-transform-origin);
+  scrollbar-width: thin;
+}
+.layers h3 {
+  margin: 4px 10px 8px;
+  font-size: 16px;
+  letter-spacing: -0.4px;
+}
+.layers button {
+  width: 100%;
+  justify-content: start;
+  padding: 5px 10px;
+  min-height: 44px;
+  border-radius: 15px;
+  font-size: 15px;
+  color: var(--ink);
+}
+.layers button .symbol {
+  margin-left: auto;
+}
+.layers .map-swatch {
+  width: 44px;
+  height: 32px;
+  border-radius: 9px;
+  box-shadow: var(--rim);
+}
+.layers .toggle {
+  min-height: 46px;
+  margin: 0 6px;
+  font-size: 15px;
+  border-top: 1px solid var(--line);
+}
+.layers button + .toggle {
+  margin-top: 8px;
+}
+@media (hover: hover) {
+  .layers button[aria-pressed="false"]:hover {
+    background: var(--hover);
+  }
+}

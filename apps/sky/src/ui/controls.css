@@ -163,10 +163,12 @@ progress {
   accent-color: var(--accent);
 }
 .modal.settings {
-  max-height: min(
-    92dvh,
-    100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px
-  );
+  inset: calc(var(--head) + 2px) max(var(--pad), env(safe-area-inset-right))
+    auto auto;
+  transform: none;
+  transform-origin: top right;
+  max-height: calc(100dvh - var(--head) - 16px - env(safe-area-inset-bottom));
+  width: min(428px, 100vw - 24px);
   --gutter: clamp(10px, 4vw, 16px);
   display: flex;
   flex-direction: column;
@@ -311,5 +313,25 @@ progress {
   button[aria-pressed="true"],
   nav button.active {
     border: 2px solid Highlight;
+  }
+}
+
+.settings-shade {
+  background: #050b181a;
+}
+.repository {
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+}
+.repository img {
+  flex: none;
+}
+.dark .repository img {
+  filter: invert(1);
+}
+@media (forced-colors: active) {
+  .repository img {
+    background: #fff;
   }
 }
