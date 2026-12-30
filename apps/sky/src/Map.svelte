@@ -247,6 +247,8 @@
     const next = new Map<string, string>();
     const add = planes.filter(located).flatMap((p) => {
       const properties = {
+        // Rendered tile IDs can be coerced to integers. Keep the exact address for taps.
+        hex: p.hex,
         angle: p.track || 0,
         active: selection.includes(p.hex),
         name: p.flight || p.hex.toUpperCase(),
@@ -438,7 +440,7 @@
           ],
           { layers: ["planes"] },
         )[0];
-        const p = planes.find((a) => a.hex === f?.id);
+        const p = planes.find((a) => a.hex === f?.properties.hex);
         if (p) {
           pulse(e.originalEvent);
           select(p);

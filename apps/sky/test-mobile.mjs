@@ -322,6 +322,53 @@ try {
   await tap("Show panel");
   await expect(panel.locator(".statCards")).toBeVisible();
   expect(await canvas.evaluate((node) => node.isConnected)).toBe(true);
+  // Mixed hex addresses can become truncated numeric feature IDs in vector tiles.
+  // Test the actual symbol hit area with the Statistics sheet retracted.
+  await page.route("**/data/aircraft.json", (r) =>
+    r.fulfill({
+      json: {
+        now: Date.now() / 1000,
+        aircraft: [
+          {
+            hex: "7501e9",
+            flight: "SKY701",
+            lat: 12.1,
+            lon: 78.8,
+            alt_baro: 34000,
+          },
+        ],
+      },
+    }),
+  );
+  await page.route("**/api/v1/flights?*", (r) =>
+    r.fulfill({ json: { items: [], more: false } }),
+  );
+  await page.addInitScript(() => localStorage.setItem("sky.labels", "no"));
+  await page.goto("http://127.0.0.1:4190/?view=statistics");
+  await expect(page.locator(".map")).toHaveAttribute("aria-busy", "false", {
+    timeout: 30000,
+  });
+  await tap("Show map");
+  await checkClosed();
+  await tap("Fit traffic");
+  const mapArea = await page.locator(".mapWindow").boundingBox();
+  // Fit uses 30/78 horizontal and 60/32 vertical insets around the unobscured map.
+  const x = mapArea.x + (mapArea.width + 30 - 78) / 2;
+  const y = mapArea.y + (mapArea.height + 60 - 32) / 2;
+  await expect
+    .poll(
+      async () => {
+        await page.mouse.move(x, y);
+        return page.locator(".map canvas").evaluate((el) => el.style.cursor);
+      },
+      { timeout: 15000 },
+    )
+    .toBe("pointer");
+  await page.touchscreen.tap(x, y);
+  await expect(panel.locator(".flight-title h1")).toHaveText("SKY701", {
+    timeout: 8000,
+  });
+  await expect(page).toHaveURL(/icao=7501e9/);
   expect(errors).toEqual([]);
   console.log(
     "Live and replay controls passed at",
